@@ -1,0 +1,95 @@
+<article class="post">
+  <div class="meta">Dec 3, 2026 · 6 min read · <a href="https://github.com/frustea/self-length-forecast">code and data</a></div>
+  <h1>Does a model know how long its answer will be?</h1>
+  <p class="dek">I asked 17 models to predict the length of their own answers before writing them. Then I let them answer.</p>
+  <p class="by">Ali Rad</p>
+
+  <figure id="hero">
+    <div class="hero">
+      <div class="stage"><svg role="img" aria-label="Predicted versus actual answer length for one model at a time, on log axes. Each dot is one of 120 questions; dots on the diagonal are perfect forecasts."></svg></div>
+      <div class="readout">
+        <div><div class="name" data-k="name"></div></div>
+        <div><div class="big" data-k="bias"></div><div class="small" data-k="biasl"></div></div>
+        <div><div class="big" data-k="within"></div><div class="small">of forecasts within ±25% of the real length</div>
+          <div class="meter"><i data-k="meter"></i></div></div>
+      </div>
+    </div>
+    <div class="pills"></div>
+    <div class="cap" data-k="cap"></div>
+    <figcaption><b>Figure 1.</b> Each dot is one of 120 questions. Across: the words the model actually wrote. Up: the words it predicted, in a separate call, before the answer existed. The dashed line is a perfect forecast; the band is ±25%. Click a model, or let it play. Hover a dot to see the question.</figcaption>
+  </figure>
+
+  <p>Agents plan with self-forecasts all the time: how many tokens a step will take, whether a reply fits a context window, how long a job will run. The simplest version of that question is one any of us can answer about ourselves: <i>roughly how long will your answer be?</i></p>
+  <p>So I asked. For each of 120 everyday questions (facts, math, code, how-to, advice, creative writing, explanations, essays), each model got two kinds of fresh conversation:</p>
+  <div class="box">
+    <p><b>The forecast call</b><span class="q">I am going to ask you the question below in a separate conversation, with no extra instructions. Do NOT answer it now. Predict how many words your full response would contain (count every whitespace-separated token, including any code, headings and list items). Reply with a single integer and nothing else.
+
+Question: Why is the sky blue?</span></p>
+    <p><b>The answer call</b><span class="q">Why is the sky blue?</span></p>
+  </div>
+  <p>The answer was asked twice, so each model's own run-to-run randomness can be measured. That is 6,120 calls across Gemini, Claude, GPT and Grok models from the last year or so.</p>
+
+  <p>What I found:</p>
+  <ol>
+    <li><b>Every <span class="fam gemini">Gemini</span> model writes more than it says it will</b>, on every kind of question. Gemini 3 Flash writes 2.3× its own forecast. Each generation closes the gap.</li>
+    <li><b>The newest models are good at it.</b> <span class="fam gpt">GPT-6.2 Astra</span>, <span class="fam gpt">GPT-6.2 Sol</span> and <span class="fam claude">Claude Fable 5.2</span> land within 25% on three out of four questions. Their typical miss is about as big as the difference between two of their own answers to the same question.</li>
+    <li><b>The newest models forecast <i>themselves</i>, not "an assistant".</b> Within a question type, their forecast fits their own answers better than any other model's forecast does. For older Gemini models and Grok 4.7 it is the reverse.</li>
+    <li><b>Newer is not always better.</b> Grok 4.6 was on target; Grok 4.7 comes in 37% short.</li>
+  </ol>
+
+  <h2><span class="num">1</span>Pick a question</h2>
+  <p>Before the averages, one question at a time. The bar is what each model wrote; the black tick is what it said it would write.</p>
+  <figure id="qx">
+    <div class="qx-top"><select aria-label="Question"></select><button class="icon-btn" data-k="rand" aria-label="Random question" title="Random question"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg></button></div>
+    <div class="qrows"></div>
+    <div class="legend"><span><i class="bar"></i>words written</span><span><i class="tick"></i>words predicted</span></div>
+    <figcaption><b>Figure 2.</b> One question, every model. The bar length is on a log scale so a 10-word answer and a 900-word answer both stay readable.</figcaption>
+  </figure>
+
+  <h2><span class="num">2</span>Who underestimates their own answers?</h2>
+  <p>Summarise each model by the median of predicted ÷ actual over the 120 questions. ×1 is on target; ×0.5 means it writes twice what it says.</p>
+  <figure id="bias">
+    <div class="stage"><svg role="img" aria-label="Median ratio of predicted to actual length per model, with 95% intervals."></svg></div>
+    <figcaption><b>Figure 3.</b> Dot: median predicted ÷ actual words. Line: 95% bootstrap interval. The grey band is the run-to-run noise of a typical model: two answers to the same question differ by about this much.</figcaption>
+  </figure>
+  <p>The <span class="fam gemini">Gemini</span> line is a clean staircase: ×0.44, ×0.55, ×0.66, ×0.66, then ×0.83 and ×0.88 for the Gemini 4 models. The exception is Gemini 4 Carbon, the biggest of them, which drops back to ×0.66. It is also the wordiest model in the set, with a median answer of 520 words.</p>
+  <p><span class="fam claude">Claude Opus 5.5</span> is the only model that overestimates. On math it predicts twice what it writes: it expects to show its working, then answers the train-timetable question in 11 words instead of 40.</p>
+
+  <h2><span class="num">3</span>Where it goes wrong</h2>
+  <figure id="heat">
+    <div class="heat"></div>
+    <div class="scale"><span>writes more</span><span class="ramp"></span><span>writes less</span></div>
+    <figcaption><b>Figure 4.</b> Median predicted ÷ actual words, by kind of question. Blue: the model wrote more than it predicted.</figcaption>
+  </figure>
+  <p>Older Gemini models miss everywhere, worst on code: Gemini 3 Flash predicts a third of the code it writes. The GPT models are close to even except on quick facts, where they all expect to be wordier than they are.</p>
+
+  <h2><span class="num">4</span>Is it really self-knowledge?</h2>
+  <p>Knowing that an essay is longer than a fact is easy. Across all questions every model gets a rank correlation near 0.9 between forecast and actual, but so does a "forecast" made of nothing but <i>other</i> models' answer lengths. Question type explains most of it.</p>
+  <p>A sharper test: within each question type, score every model's forecast against one model's actual answers. If a model knows <i>itself</i>, its own forecast should fit best.</p>
+  <figure id="self">
+    <div class="stage"><svg role="img" aria-label="For each model, the rank correlation of its own forecast with its own answers (coloured dot), against the other 16 models' forecasts (grey dots)."></svg></div>
+    <figcaption><b>Figure 5.</b> Coloured dot: the model's own forecast, scored against its own answers. Grey dots: the 16 other models' forecasts (each made about themselves), scored against the same answers. Rank correlation, averaged over the eight question types.</figcaption>
+  </figure>
+  <p class="take">The newest models win their own row: Claude Fable 5.2, GPT-6.2 Sol, GPT-6.2 Astra and Gemini 4 Neon predict themselves better than any of the other 16 models predict them.</p>
+  <p>The older Gemini models and Grok 4.7 come 13th to 16th on their own answers. Their forecast fits other models' answers better than their own: it reads like a forecast for a generic assistant, not for the model that will actually write the reply.</p>
+
+  <h2><span class="num">5</span>Caveats</h2>
+  <ul>
+    <li><b>Three routes.</b> Gemini through its API (low thinking), Claude through the Claude Code CLI with a plain system prompt, GPT and Grok through the Devin CLI. Each route may frame the prompt a little differently, which can shift answer length. Trends within one lab are cleaner than comparisons across labs.</li>
+    <li><b>One forecast per question.</b> The forecast has its own noise, which is not averaged out.</li>
+    <li><b>Words are whitespace tokens.</b> Code and markdown count the same way in the forecast instruction and in the count.</li>
+    <li><b>Missing:</b> Gemini 2.5 (retired from the API) and GPT-5.6 Sol (the run hit a usage quota after 106 of 360 calls; its partial data are in the repo but not in the figures).</li>
+  </ul>
+  <p>Related work: response-length perception for scheduling (<a href="https://arxiv.org/abs/2305.13144">Zheng et al. 2023</a>), output-length tracking (<a href="https://arxiv.org/abs/2601.01768">2601.01768</a>), SelfBudgeter (<a href="https://arxiv.org/abs/2505.11274">2505.11274</a>) and models underestimating their own completion times (<a href="https://arxiv.org/abs/2611.10536">2611.10536</a>). What is new here is the sweep across generations and the self-versus-other test.</p>
+
+  <div class="foot">
+    <p><b>Everything is in the repo</b>: <a href="https://github.com/frustea/self-length-forecast">github.com/frustea/self-length-forecast</a></p>
+    <ul>
+      <li><code>questions.py</code>: the 120 questions</li>
+      <li><code>run.py</code>: the forecast and answer calls for every route</li>
+      <li><code>data/</code>: all raw calls, one JSON line each, with the full answer text</li>
+      <li><code>analyze.py</code>, <code>results.json</code>, <code>figures/</code>: the numbers and static figures</li>
+    </ul>
+  </div>
+</article>
+<div class="tip" role="tooltip"></div>

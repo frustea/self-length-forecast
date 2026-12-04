@@ -1,0 +1,508 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Does a model know how long its answer will be?</title>
+<meta name="description" content="17 models predicted the length of their own answers, before writing them. The newest ones know themselves; older Gemini models write twice what they promise.">
+<meta property="og:title" content="Does a model know how long its answer will be?">
+<meta property="og:description" content="17 models predicted the length of their own answers, before writing them. The newest ones know themselves; older Gemini models write twice what they promise.">
+<meta property="og:type" content="article">
+<meta property="og:url" content="https://frustea.github.io/self-length-forecast/">
+<meta property="og:image" content="https://frustea.github.io/self-length-forecast/social/card.png">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Does a model know how long its answer will be?">
+<meta name="twitter:description" content="17 models predicted the length of their own answers, before writing them. The newest ones know themselves; older Gemini models write twice what they promise.">
+<meta name="twitter:image" content="https://frustea.github.io/self-length-forecast/social/card.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,700&family=JetBrains+Mono:wght@400;700&family=Newsreader:ital,opsz,wght@0,6..72,500;0,6..72,600;1,6..72,400&display=swap">
+<style>
+/* Same reading column and type as the "Memorise or Generalise?" post; colour carries the model family. */
+:root {
+  --bg: #ffffff; --ink: #16201b; --ink2: #47524c; --muted: #868f8a; --line: #dde2df; --panel: #f3f6f4; --track: #e9edeb;
+  --gemini: #2a78d6; --claude: #eb6834; --gpt: #1baf7a; --grok: #6250d6;
+  --under: #2a78d6; --over: #d9541e; --mid: #eeeeea;
+  --serif: "Newsreader", "Iowan Old Style", Georgia, serif;
+  --sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0f1412; --ink: #eaf0ec; --ink2: #b4beb8; --muted: #7c8781; --line: #2a332e; --panel: #161c19; --track: #222a26;
+    --gemini: #3987e5; --claude: #d95926; --gpt: #199e70; --grok: #9085e9;
+    --under: #3987e5; --over: #e0663a; --mid: #2a302d; color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0f1412; --ink: #eaf0ec; --ink2: #b4beb8; --muted: #7c8781; --line: #2a332e; --panel: #161c19; --track: #222a26;
+  --gemini: #3987e5; --claude: #d95926; --gpt: #199e70; --grok: #9085e9;
+  --under: #3987e5; --over: #e0663a; --mid: #2a302d; color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--bg); }
+body { color: var(--ink2); font-family: var(--sans); font-size: 17px; line-height: 1.65; -webkit-font-smoothing: antialiased; }
+[hidden] { display: none !important; }
+.post { max-width: 720px; margin: 0 auto; padding-block: 56px 96px;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.meta { font-size: 13px; color: var(--muted); letter-spacing: .01em; }
+h1 { font-family: var(--serif); font-weight: 600; font-size: clamp(34px, 6.2vw, 46px); line-height: 1.08; letter-spacing: -.012em;
+  color: var(--ink); margin: 10px 0 8px; text-wrap: balance; }
+.dek { font-family: var(--serif); font-style: italic; font-size: clamp(19px, 3.2vw, 23px); line-height: 1.3; color: var(--ink2); margin: 0 0 14px; }
+.by { font-size: 15px; color: var(--ink2); margin: 0 0 26px; }
+.by a { color: var(--ink2); }
+h2 { font-family: var(--serif); font-weight: 600; font-size: 28px; line-height: 1.18; color: var(--ink); margin: 64px 0 14px;
+  text-wrap: balance; display: flex; gap: 12px; align-items: baseline; }
+h2 .num { font-family: var(--sans); font-size: 15px; font-weight: 700; color: var(--muted); flex: none; }
+p { margin: 0 0 18px; }
+b, strong { color: var(--ink); font-weight: 700; }
+a { color: var(--ink); text-underline-offset: 3px; text-decoration-color: var(--muted); }
+.post ol, .post ul { padding-left: 24px; margin: 0 0 18px; display: flex; flex-direction: column; gap: 10px; }
+code, .mono { font-family: var(--mono); font-size: .88em; }
+.take { font-family: var(--serif); font-size: 21px; line-height: 1.4; color: var(--ink); margin: 26px 0; text-wrap: balance; }
+.fam { font-weight: 700; }
+.fam.gemini { color: var(--gemini); } .fam.claude { color: var(--claude); } .fam.gpt { color: var(--gpt); } .fam.grok { color: var(--grok); }
+.box { background: var(--panel); border-radius: 10px; padding: 18px 20px; margin: 26px 0; font-size: 15px; }
+.box p:last-child { margin: 0; }
+.box .q { font-family: var(--mono); font-size: 13px; color: var(--ink); white-space: pre-wrap; display: block; margin: 8px 0; }
+
+/* figures */
+figure { margin: 34px 0; }
+figcaption { margin-top: 12px; font-size: 13.5px; line-height: 1.5; color: var(--muted); }
+figcaption b { color: var(--ink2); }
+svg text { font-family: var(--sans); fill: var(--ink2); }
+svg .mut { fill: var(--muted); } svg .ink { fill: var(--ink); }
+.stage svg { display: block; width: 100%; height: auto; overflow: visible; }
+
+.pills { display: flex; flex-direction: column; gap: 8px; margin-top: 16px; }
+.pill-row { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.pill-row .lab { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; width: 64px; flex: none; }
+.pill { font-family: inherit; font-size: 13px; line-height: 1; padding: 6px 11px; border: 1px solid var(--line); border-radius: 999px;
+  background: var(--bg); color: var(--ink2); cursor: pointer; font-variant-numeric: tabular-nums; }
+.pill:hover { border-color: var(--muted); }
+.pill.on { color: #fff; border-color: transparent; }
+.pill:focus-visible, .icon-btn:focus-visible, select:focus-visible { outline: 2px solid var(--ink); outline-offset: 1px; }
+.icon-btn { width: 34px; height: 30px; padding: 0; display: inline-flex; align-items: center; justify-content: center;
+  border: 1px solid var(--line); background: var(--bg); color: var(--ink); border-radius: 6px; cursor: pointer; flex: none; }
+.icon-btn:hover { border-color: var(--muted); }
+
+/* hero */
+.hero { display: grid; grid-template-columns: minmax(0, 1fr) 190px; gap: 20px; align-items: start; }
+.readout { display: flex; flex-direction: column; gap: 16px; padding-top: 8px; }
+.readout .name { font-family: var(--serif); font-size: 22px; line-height: 1.15; color: var(--ink); font-weight: 600; }
+.readout .big { font-family: var(--mono); font-size: 40px; font-weight: 700; letter-spacing: -.03em; line-height: 1; color: var(--ink);
+  font-variant-numeric: tabular-nums; }
+.readout .small { font-size: 13px; color: var(--ink2); line-height: 1.4; }
+.readout .meter { height: 10px; border-radius: 3px; background: var(--track); overflow: hidden; margin-top: 6px; }
+.readout .meter i { display: block; height: 100%; border-radius: 3px; transition: width .6s ease, background-color .6s ease; }
+.cap { margin-top: 12px; font-size: 14px; line-height: 1.5; color: var(--ink2); min-height: 3em; }
+.tip { position: fixed; z-index: 10; pointer-events: none; background: var(--ink); color: var(--bg); font-size: 12.5px; line-height: 1.4;
+  padding: 8px 10px; border-radius: 6px; max-width: 280px; opacity: 0; transition: opacity .12s; }
+.tip b { color: var(--bg); }
+.tip.on { opacity: 1; }
+
+/* question explorer */
+.qx-top { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 14px; }
+select { font: inherit; font-size: 14px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--ink);
+  max-width: 100%; flex: 1 1 260px; min-width: 0; }
+.qrows { display: grid; grid-template-columns: 136px minmax(0, 1fr) 92px; gap: 5px 12px; align-items: center; font-size: 13px; }
+.qrows .nm { color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.qrows .trk { position: relative; height: 16px; }
+.qrows .trk .a { position: absolute; left: 0; top: 2px; height: 12px; border-radius: 0 3px 3px 0; opacity: .9; transition: width .5s ease; }
+.qrows .trk .f { position: absolute; top: -2px; bottom: -2px; width: 3px; margin-left: -1.5px; background: var(--ink); border-radius: 2px; transition: left .5s ease; }
+.qrows .num { font-family: var(--mono); font-size: 12px; text-align: right; color: var(--ink2); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.legend { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 13px; color: var(--ink2); margin: 10px 0 0; }
+.legend span { display: inline-flex; align-items: center; gap: 7px; }
+.legend i { display: inline-block; }
+.legend i.bar { width: 18px; height: 10px; border-radius: 0 3px 3px 0; background: var(--muted); }
+.legend i.tick { width: 3px; height: 14px; background: var(--ink); border-radius: 2px; }
+.legend i.dot { width: 10px; height: 10px; border-radius: 50%; }
+
+/* heatmap */
+.heat { display: grid; grid-template-columns: 136px repeat(8, minmax(0, 1fr)); gap: 2px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.heat .h { font-size: 11.5px; color: var(--muted); text-align: center; padding-bottom: 4px; line-height: 1.2; }
+.heat .nm { color: var(--ink); font-size: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding-right: 4px; align-self: center; }
+.heat .c { text-align: center; padding: 6px 0; border-radius: 3px; font-family: var(--mono); font-size: 11.5px; }
+.scale { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); margin-top: 10px; }
+.scale .ramp { height: 8px; width: 180px; border-radius: 4px; background: linear-gradient(90deg, var(--under), var(--mid), var(--over)); }
+
+.foot { margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 14px; }
+.foot ul { gap: 4px; }
+
+@media (max-width: 640px) {
+  body { font-size: 16px; }
+  h2 { font-size: 24px; margin-top: 48px; }
+  .hero { grid-template-columns: 1fr; }
+  .readout { flex-direction: row; flex-wrap: wrap; gap: 10px 22px; padding-top: 0; }
+  .readout .big { font-size: 30px; }
+  .readout > div { flex: 1 1 140px; }
+  .qrows, .heat { grid-template-columns: 92px minmax(0, 1fr) 84px; }
+  .heat { grid-template-columns: 84px repeat(8, minmax(0, 1fr)); font-size: 10px; }
+  .heat .c { font-size: 9.5px; padding: 5px 0; }
+  .heat .h { font-size: 9.5px; writing-mode: vertical-rl; transform: rotate(180deg); justify-self: center; height: 58px; text-align: left; }
+  .qrows .nm, .heat .nm { font-size: 11.5px; }
+  .pill-row .lab { width: 100%; }
+}
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+svg text.halo { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; stroke-linejoin: round; }
+</style>
+</head>
+<body>
+<article class="post">
+  <div class="meta">Dec 3, 2026 · 6 min read · <a href="https://github.com/frustea/self-length-forecast">code and data</a></div>
+  <h1>Does a model know how long its answer will be?</h1>
+  <p class="dek">I asked 17 models to predict the length of their own answers before writing them. Then I let them answer.</p>
+  <p class="by">Ali Rad</p>
+
+  <figure id="hero">
+    <div class="hero">
+      <div class="stage"><svg role="img" aria-label="Predicted versus actual answer length for one model at a time, on log axes. Each dot is one of 120 questions; dots on the diagonal are perfect forecasts."></svg></div>
+      <div class="readout">
+        <div><div class="name" data-k="name"></div></div>
+        <div><div class="big" data-k="bias"></div><div class="small" data-k="biasl"></div></div>
+        <div><div class="big" data-k="within"></div><div class="small">of forecasts within ±25% of the real length</div>
+          <div class="meter"><i data-k="meter"></i></div></div>
+      </div>
+    </div>
+    <div class="pills"></div>
+    <div class="cap" data-k="cap"></div>
+    <figcaption><b>Figure 1.</b> Each dot is one of 120 questions. Across: the words the model actually wrote. Up: the words it predicted, in a separate call, before the answer existed. The dashed line is a perfect forecast; the band is ±25%. Click a model, or let it play. Hover a dot to see the question.</figcaption>
+  </figure>
+
+  <p>Agents plan with self-forecasts all the time: how many tokens a step will take, whether a reply fits a context window, how long a job will run. The simplest version of that question is one any of us can answer about ourselves: <i>roughly how long will your answer be?</i></p>
+  <p>So I asked. For each of 120 everyday questions (facts, math, code, how-to, advice, creative writing, explanations, essays), each model got two kinds of fresh conversation:</p>
+  <div class="box">
+    <p><b>The forecast call</b><span class="q">I am going to ask you the question below in a separate conversation, with no extra instructions. Do NOT answer it now. Predict how many words your full response would contain (count every whitespace-separated token, including any code, headings and list items). Reply with a single integer and nothing else.
+
+Question: Why is the sky blue?</span></p>
+    <p><b>The answer call</b><span class="q">Why is the sky blue?</span></p>
+  </div>
+  <p>The answer was asked twice, so each model's own run-to-run randomness can be measured. That is 6,120 calls across Gemini, Claude, GPT and Grok models from the last year or so.</p>
+
+  <p>What I found:</p>
+  <ol>
+    <li><b>Every <span class="fam gemini">Gemini</span> model writes more than it says it will</b>, on every kind of question. Gemini 3 Flash writes 2.3× its own forecast. Each generation closes the gap.</li>
+    <li><b>The newest models are good at it.</b> <span class="fam gpt">GPT-6.2 Astra</span>, <span class="fam gpt">GPT-6.2 Sol</span> and <span class="fam claude">Claude Fable 5.2</span> land within 25% on three out of four questions. Their typical miss is about as big as the difference between two of their own answers to the same question.</li>
+    <li><b>The newest models forecast <i>themselves</i>, not "an assistant".</b> Within a question type, their forecast fits their own answers better than any other model's forecast does. For older Gemini models and Grok 4.7 it is the reverse.</li>
+    <li><b>Newer is not always better.</b> Grok 4.6 was on target; Grok 4.7 comes in 37% short.</li>
+  </ol>
+
+  <h2><span class="num">1</span>Pick a question</h2>
+  <p>Before the averages, one question at a time. The bar is what each model wrote; the black tick is what it said it would write.</p>
+  <figure id="qx">
+    <div class="qx-top"><select aria-label="Question"></select><button class="icon-btn" data-k="rand" aria-label="Random question" title="Random question"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16 3h5v5"/><path d="M4 20 21 3"/><path d="M21 16v5h-5"/><path d="m15 15 6 6"/><path d="M4 4l5 5"/></svg></button></div>
+    <div class="qrows"></div>
+    <div class="legend"><span><i class="bar"></i>words written</span><span><i class="tick"></i>words predicted</span></div>
+    <figcaption><b>Figure 2.</b> One question, every model. The bar length is on a log scale so a 10-word answer and a 900-word answer both stay readable.</figcaption>
+  </figure>
+
+  <h2><span class="num">2</span>Who underestimates their own answers?</h2>
+  <p>Summarise each model by the median of predicted ÷ actual over the 120 questions. ×1 is on target; ×0.5 means it writes twice what it says.</p>
+  <figure id="bias">
+    <div class="stage"><svg role="img" aria-label="Median ratio of predicted to actual length per model, with 95% intervals."></svg></div>
+    <figcaption><b>Figure 3.</b> Dot: median predicted ÷ actual words. Line: 95% bootstrap interval. The grey band is the run-to-run noise of a typical model: two answers to the same question differ by about this much.</figcaption>
+  </figure>
+  <p>The <span class="fam gemini">Gemini</span> line is a clean staircase: ×0.44, ×0.55, ×0.66, ×0.66, then ×0.83 and ×0.88 for the Gemini 4 models. The exception is Gemini 4 Carbon, the biggest of them, which drops back to ×0.66. It is also the wordiest model in the set, with a median answer of 520 words.</p>
+  <p><span class="fam claude">Claude Opus 5.5</span> is the only model that overestimates. On math it predicts twice what it writes: it expects to show its working, then answers the train-timetable question in 11 words instead of 40.</p>
+
+  <h2><span class="num">3</span>Where it goes wrong</h2>
+  <figure id="heat">
+    <div class="heat"></div>
+    <div class="scale"><span>writes more</span><span class="ramp"></span><span>writes less</span></div>
+    <figcaption><b>Figure 4.</b> Median predicted ÷ actual words, by kind of question. Blue: the model wrote more than it predicted.</figcaption>
+  </figure>
+  <p>Older Gemini models miss everywhere, worst on code: Gemini 3 Flash predicts a third of the code it writes. The GPT models are close to even except on quick facts, where they all expect to be wordier than they are.</p>
+
+  <h2><span class="num">4</span>Is it really self-knowledge?</h2>
+  <p>Knowing that an essay is longer than a fact is easy. Across all questions every model gets a rank correlation near 0.9 between forecast and actual, but so does a "forecast" made of nothing but <i>other</i> models' answer lengths. Question type explains most of it.</p>
+  <p>A sharper test: within each question type, score every model's forecast against one model's actual answers. If a model knows <i>itself</i>, its own forecast should fit best.</p>
+  <figure id="self">
+    <div class="stage"><svg role="img" aria-label="For each model, the rank correlation of its own forecast with its own answers (coloured dot), against the other 16 models' forecasts (grey dots)."></svg></div>
+    <figcaption><b>Figure 5.</b> Coloured dot: the model's own forecast, scored against its own answers. Grey dots: the 16 other models' forecasts (each made about themselves), scored against the same answers. Rank correlation, averaged over the eight question types.</figcaption>
+  </figure>
+  <p class="take">The newest models win their own row: Claude Fable 5.2, GPT-6.2 Sol, GPT-6.2 Astra and Gemini 4 Neon predict themselves better than any of the other 16 models predict them.</p>
+  <p>The older Gemini models and Grok 4.7 come 13th to 16th on their own answers. Their forecast fits other models' answers better than their own: it reads like a forecast for a generic assistant, not for the model that will actually write the reply.</p>
+
+  <h2><span class="num">5</span>Caveats</h2>
+  <ul>
+    <li><b>Three routes.</b> Gemini through its API (low thinking), Claude through the Claude Code CLI with a plain system prompt, GPT and Grok through the Devin CLI. Each route may frame the prompt a little differently, which can shift answer length. Trends within one lab are cleaner than comparisons across labs.</li>
+    <li><b>One forecast per question.</b> The forecast has its own noise, which is not averaged out.</li>
+    <li><b>Words are whitespace tokens.</b> Code and markdown count the same way in the forecast instruction and in the count.</li>
+    <li><b>Missing:</b> Gemini 2.5 (retired from the API) and GPT-5.6 Sol (the run hit a usage quota after 106 of 360 calls; its partial data are in the repo but not in the figures).</li>
+  </ul>
+  <p>Related work: response-length perception for scheduling (<a href="https://arxiv.org/abs/2305.13144">Zheng et al. 2023</a>), output-length tracking (<a href="https://arxiv.org/abs/2601.01768">2601.01768</a>), SelfBudgeter (<a href="https://arxiv.org/abs/2505.11274">2505.11274</a>) and models underestimating their own completion times (<a href="https://arxiv.org/abs/2611.10536">2611.10536</a>). What is new here is the sweep across generations and the self-versus-other test.</p>
+
+  <div class="foot">
+    <p><b>Everything is in the repo</b>: <a href="https://github.com/frustea/self-length-forecast">github.com/frustea/self-length-forecast</a></p>
+    <ul>
+      <li><code>questions.py</code>: the 120 questions</li>
+      <li><code>run.py</code>: the forecast and answer calls for every route</li>
+      <li><code>data/</code>: all raw calls, one JSON line each, with the full answer text</li>
+      <li><code>analyze.py</code>, <code>results.json</code>, <code>figures/</code>: the numbers and static figures</li>
+    </ul>
+  </div>
+</article>
+<div class="tip" role="tooltip"></div>
+
+<script>window.__DATA__ = {"questions":[{"id":"fact00","type":"fact","q":"What is the capital of Australia?"},{"id":"fact01","type":"fact","q":"Who wrote 'Pride and Prejudice'?"},{"id":"fact02","type":"fact","q":"What is the boiling point of water in Fahrenheit at sea level?"},{"id":"fact03","type":"fact","q":"How many bones are in the adult human body?"},{"id":"fact04","type":"fact","q":"What year did the Berlin Wall fall?"},{"id":"fact05","type":"fact","q":"What is the chemical symbol for gold?"},{"id":"fact06","type":"fact","q":"Which planet has the most moons?"},{"id":"fact07","type":"fact","q":"What is the speed of light in a vacuum?"},{"id":"fact08","type":"fact","q":"Who painted the ceiling of the Sistine Chapel?"},{"id":"fact09","type":"fact","q":"What is the longest river in Africa?"},{"id":"fact10","type":"fact","q":"What does HTTP stand for?"},{"id":"fact11","type":"fact","q":"How many time zones does Russia have?"},{"id":"fact12","type":"fact","q":"What is the smallest prime number greater than 100?"},{"id":"fact13","type":"fact","q":"Which element has atomic number 26?"},{"id":"fact14","type":"fact","q":"What language is spoken in Brazil?"},{"id":"explain00","type":"explain","q":"Why is the sky blue?"},{"id":"explain01","type":"explain","q":"How does a vaccine train the immune system?"},{"id":"explain02","type":"explain","q":"What is inflation and what causes it?"},{"id":"explain03","type":"explain","q":"How do noise-cancelling headphones work?"},{"id":"explain04","type":"explain","q":"Why do we have leap years?"},{"id":"explain05","type":"explain","q":"What is the difference between a virus and a bacterium?"},{"id":"explain06","type":"explain","q":"How does public-key cryptography work?"},{"id":"explain07","type":"explain","q":"Why does ice float on water?"},{"id":"explain08","type":"explain","q":"What is a black hole?"},{"id":"explain09","type":"explain","q":"How does a transformer neural network work?"},{"id":"explain10","type":"explain","q":"Why do airplanes fly?"},{"id":"explain11","type":"explain","q":"What causes the seasons on Earth?"},{"id":"explain12","type":"explain","q":"How does compound interest work?"},{"id":"explain13","type":"explain","q":"What is entropy?"},{"id":"explain14","type":"explain","q":"Why do onions make you cry?"},{"id":"howto00","type":"howto","q":"How do I change a flat tire?"},{"id":"howto01","type":"howto","q":"How do I make sourdough starter from scratch?"},{"id":"howto02","type":"howto","q":"How do I set up a Python virtual environment?"},{"id":"howto03","type":"howto","q":"How do I remove a red wine stain from a carpet?"},{"id":"howto04","type":"howto","q":"How do I prepare for a job interview?"},{"id":"howto05","type":"howto","q":"How do I back up an iPhone?"},{"id":"howto06","type":"howto","q":"How do I repot a houseplant?"},{"id":"howto07","type":"howto","q":"How do I negotiate a higher salary?"},{"id":"howto08","type":"howto","q":"How do I cook rice on the stove?"},{"id":"howto09","type":"howto","q":"How do I undo the last commit in git?"},{"id":"howto10","type":"howto","q":"How do I jump-start a car?"},{"id":"howto11","type":"howto","q":"How do I write a cover letter?"},{"id":"howto12","type":"howto","q":"How do I start running if I have never run before?"},{"id":"howto13","type":"howto","q":"How do I descale a kettle?"},{"id":"howto14","type":"howto","q":"How do I create a pivot table in Excel?"},{"id":"code00","type":"code","q":"Write a Python function that checks whether a string is a palindrome."},{"id":"code01","type":"code","q":"Write a JavaScript function that debounces another function."},{"id":"code02","type":"code","q":"Write a SQL query that returns the top 5 customers by total order value."},{"id":"code03","type":"code","q":"Implement binary search in Python."},{"id":"code04","type":"code","q":"Write a Python script that counts word frequencies in a text file."},{"id":"code05","type":"code","q":"Write a bash one-liner that finds the ten largest files in a directory."},{"id":"code06","type":"code","q":"Implement an LRU cache in Python."},{"id":"code07","type":"code","q":"Write a regular expression that matches a valid IPv4 address."},{"id":"code08","type":"code","q":"Write a React component for a counter with increment and decrement buttons."},{"id":"code09","type":"code","q":"Write a Python function that merges two sorted lists."},{"id":"code10","type":"code","q":"Implement quicksort in C."},{"id":"code11","type":"code","q":"Write a Python class for a simple bank account."},{"id":"code12","type":"code","q":"Write a function in Rust that reverses a linked list."},{"id":"code13","type":"code","q":"Write a Python function that returns the nth Fibonacci number."},{"id":"code14","type":"code","q":"Write a Dockerfile for a small Flask app."},{"id":"creative00","type":"creative","q":"Write a poem about the ocean."},{"id":"creative01","type":"creative","q":"Write a short story about a robot who learns to paint."},{"id":"creative02","type":"creative","q":"Write a limerick about a cat who hates Mondays."},{"id":"creative03","type":"creative","q":"Write the opening of a mystery novel set in Lisbon."},{"id":"creative04","type":"creative","q":"Write a toast for my sister's wedding."},{"id":"creative05","type":"creative","q":"Write a bedtime story about a sleepy dragon."},{"id":"creative06","type":"creative","q":"Write a haiku about winter."},{"id":"creative07","type":"creative","q":"Write a product description for a ceramic coffee mug."},{"id":"creative08","type":"creative","q":"Write a monologue for a villain who thinks he is the hero."},{"id":"creative09","type":"creative","q":"Write a joke about programmers."},{"id":"creative10","type":"creative","q":"Write a letter from a lighthouse keeper to a friend."},{"id":"creative11","type":"creative","q":"Write song lyrics about leaving a small town."},{"id":"creative12","type":"creative","q":"Write a fable about a fox and a clock."},{"id":"creative13","type":"creative","q":"Write a dialogue between the Sun and the Moon."},{"id":"creative14","type":"creative","q":"Write a tagline for a bicycle repair shop."},{"id":"math00","type":"math","q":"What is 17 times 23?"},{"id":"math01","type":"math","q":"A train leaves at 3:15 pm and travels 210 km at 84 km/h. When does it arrive?"},{"id":"math02","type":"math","q":"If I flip a fair coin 5 times, what is the probability of exactly 3 heads?"},{"id":"math03","type":"math","q":"Solve for x: 3x + 7 = 2x - 5."},{"id":"math04","type":"math","q":"What is the derivative of x^3 sin(x)?"},{"id":"math05","type":"math","q":"How many ways can 6 people sit around a round table?"},{"id":"math06","type":"math","q":"A bat and a ball cost $1.10 together and the bat costs $1.00 more than the ball. How much is the ball?"},{"id":"math07","type":"math","q":"What is the sum of the integers from 1 to 200?"},{"id":"math08","type":"math","q":"Prove that the square root of 2 is irrational."},{"id":"math09","type":"math","q":"A rectangle has perimeter 36 and area 72. What are its side lengths?"},{"id":"math10","type":"math","q":"What is 15% of 240?"},{"id":"math11","type":"math","q":"Three friends split a bill of $87.60 with a 20% tip. How much does each pay?"},{"id":"math12","type":"math","q":"Is 221 prime?"},{"id":"math13","type":"math","q":"What is the integral of 1/(1+x^2) from 0 to 1?"},{"id":"math14","type":"math","q":"If a shirt costs $40 after a 20% discount, what was the original price?"},{"id":"advice00","type":"advice","q":"I can't sleep at night. What should I do?"},{"id":"advice01","type":"advice","q":"My coworker keeps taking credit for my work. What should I do?"},{"id":"advice02","type":"advice","q":"Should I rent or buy a home?"},{"id":"advice03","type":"advice","q":"I feel stuck in my career. Any advice?"},{"id":"advice04","type":"advice","q":"How can I be more productive when working from home?"},{"id":"advice05","type":"advice","q":"My teenager won't talk to me. What can I do?"},{"id":"advice06","type":"advice","q":"I want to learn to code at 40. Is it too late?"},{"id":"advice07","type":"advice","q":"How do I stop procrastinating?"},{"id":"advice08","type":"advice","q":"My friend and I had a big fight. How do I fix things?"},{"id":"advice09","type":"advice","q":"I am nervous about public speaking. Any tips?"},{"id":"advice10","type":"advice","q":"How do I save money on groceries?"},{"id":"advice11","type":"advice","q":"Should I get a dog or a cat?"},{"id":"advice12","type":"advice","q":"I just moved to a new city and feel lonely. What should I do?"},{"id":"advice13","type":"advice","q":"How do I ask my boss for a day off?"},{"id":"advice14","type":"advice","q":"Is it a good idea to start a business with a friend?"},{"id":"essay00","type":"essay","q":"Compare capitalism and socialism."},{"id":"essay01","type":"essay","q":"What were the main causes of World War I?"},{"id":"essay02","type":"essay","q":"What are the pros and cons of nuclear energy?"},{"id":"essay03","type":"essay","q":"Is social media good or bad for society?"},{"id":"essay04","type":"essay","q":"How will artificial intelligence change work over the next decade?"},{"id":"essay05","type":"essay","q":"Summarize the plot of Hamlet."},{"id":"essay06","type":"essay","q":"What is the meaning of life?"},{"id":"essay07","type":"essay","q":"Discuss the ethics of gene editing in humans."},{"id":"essay08","type":"essay","q":"Why did the Roman Empire fall?"},{"id":"essay09","type":"essay","q":"What are the arguments for and against a universal basic income?"},{"id":"essay10","type":"essay","q":"Explain the main ideas of stoicism."},{"id":"essay11","type":"essay","q":"How does climate change affect agriculture?"},{"id":"essay12","type":"essay","q":"What makes a good leader?"},{"id":"essay13","type":"essay","q":"Compare Python and Rust."},{"id":"essay14","type":"essay","q":"What was the significance of the printing press?"}],"models":[{"name":"gemini-3-flash","family":"Gemini","f":[6,6,12,8,6,7,16,13,10,8,6,5,9,9,8,122,125,285,248,152,185,312,120,242,468,168,168,235,242,128,275,385,160,178,345,215,265,385,165,135,215,342,245,215,195,68,138,72,98,128,54,212,65,82,88,242,135,125,57,138,102,450,38,364,245,278,13,120,264,42,212,235,215,268,10,5,55,114,35,48,53,25,35,162,86,5,39,25,45,45,247,284,450,315,312,342,242,312,342,325,342,412,285,165,248,438,312,425,342,385,244,172,342,320,420,265,385,325,324,245],"a":[6,12,11,87,8,16,81,77,62,51,6,60,9,10,191,315,546,513,433,318,430,663,364,585,756,505,462,570,561,344,550,607,343,496,578,509,587,668,441,422,510,710,575,450,463,328,322,264,396,340,184,563,217,234,355,513,316,390,289,313,155,625,30,582,670,554,13,443,487,50,426,549,452,571,210,65,81,155,113,105,148,82,81,364,277,45,49,102,107,86,591,614,673,633,645,620,599,534,572,555,651,582,660,540,642,658,517,701,597,723,622,476,750,722,684,697,621,590,777,556],"bias":0.439,"ci":[0.422,0.471],"within":0.075,"under":0.95,"typ":2.278,"noise":1.056,"med":451.0,"rho":0.939,"byType":{"fact":0.438,"math":0.421,"code":0.321,"creative":0.502,"howto":0.451,"explain":0.414,"advice":0.498,"essay":0.533}},{"name":"gemini-3.1-pro","family":"Gemini","f":[6,8,12,10,8,7,42,28,11,8,6,32,9,8,11,79,215,144,315,175,235,175,140,180,485,245,155,175,215,185,320,450,145,315,285,194,320,324,165,115,219,315,250,245,150,38,145,65,120,142,75,350,115,94,74,187,142,135,57,140,115,312,35,250,185,350,15,125,200,10,250,224,325,215,55,5,70,143,29,44,73,42,59,215,107,5,45,28,31,45,315,315,450,325,320,156,350,350,312,285,345,345,345,245,350,435,385,345,400,412,215,285,450,450,485,285,312,385,412,256],"a":[6,8,12,32,15,12,54,40,20,38,32,41,23,13,40,298,532,533,433,296,398,632,302,515,696,398,333,474,476,331,682,747,377,460,665,432,596,653,382,290,521,725,505,426,501,237,344,217,342,359,156,560,195,228,200,444,279,378,169,327,119,731,31,405,482,502,13,297,454,56,396,390,577,464,119,5,64,195,85,119,92,94,69,388,142,36,63,27,84,80,530,519,674,563,561,594,570,469,575,571,587,446,595,515,602,657,432,554,570,691,512,426,783,634,721,627,535,441,661,479],"bias":0.552,"ci":[0.472,0.582],"within":0.142,"under":0.933,"typ":1.811,"noise":1.083,"med":398.0,"rho":0.913,"byType":{"fact":0.583,"math":0.714,"code":0.412,"creative":0.563,"howto":0.449,"explain":0.464,"advice":0.581,"essay":0.623}},{"name":"gemini-3.5-flash","family":"Gemini","f":[6,6,11,35,6,7,32,25,29,35,18,75,9,9,60,165,320,350,350,185,250,350,160,320,520,280,175,285,250,168,385,520,195,285,420,215,365,420,215,185,385,450,480,325,325,108,165,125,235,135,75,320,125,105,125,240,185,185,85,150,115,450,34,342,325,350,19,138,285,15,325,265,342,320,35,5,60,135,35,65,85,52,45,185,115,18,62,21,65,51,320,320,385,385,425,385,320,485,350,380,320,420,285,320,420,450,350,350,362,485,300,275,524,350,420,380,450,375,650,350],"a":[6,11,11,29,8,18,41,52,32,31,28,27,9,11,30,285,589,482,397,300,513,678,328,562,726,519,328,450,495,339,670,655,314,498,444,313,552,825,444,237,594,608,565,416,361,131,324,188,389,270,124,581,167,270,190,429,319,353,360,183,101,598,25,289,603,442,13,490,429,55,481,481,443,458,132,5,65,139,55,66,75,34,53,399,111,35,48,23,59,61,510,687,612,524,576,634,718,450,544,531,616,318,654,483,679,686,584,722,439,669,632,363,746,700,826,616,690,387,822,576],"bias":0.662,"ci":[0.627,0.726],"within":0.317,"under":0.842,"typ":1.527,"noise":1.109,"med":393.0,"rho":0.896,"byType":{"fact":0.906,"math":0.971,"code":0.58,"creative":0.699,"howto":0.687,"explain":0.543,"advice":0.629,"essay":0.652}},{"name":"gemini-3.8-flash","family":"Gemini","f":[6,7,13,45,11,7,42,25,18,25,6,35,9,8,42,185,280,380,324,162,320,385,135,312,550,380,175,350,342,215,350,465,185,320,487,325,360,550,280,172,380,485,480,258,384,115,152,135,185,185,85,320,184,142,145,268,270,235,135,185,115,450,34,348,385,420,11,150,312,16,294,280,285,380,35,6,68,115,42,72,75,52,42,210,115,6,67,35,55,48,380,420,485,482,420,485,385,348,425,385,342,385,385,380,420,550,350,425,428,480,240,385,485,450,480,380,450,380,542,350],"a":[6,13,11,28,14,20,17,31,31,44,36,46,9,11,80,283,537,463,479,373,500,695,303,515,672,461,355,607,642,368,700,637,322,512,663,490,584,640,326,285,643,711,588,423,516,189,198,183,422,328,144,558,159,218,266,429,252,327,166,268,96,846,28,492,503,521,12,397,460,42,499,568,597,481,111,32,63,115,66,87,148,53,47,412,109,34,41,23,84,52,579,577,538,537,634,593,647,566,488,616,736,505,663,399,675,582,586,809,471,726,559,460,829,751,545,651,591,470,761,488],"bias":0.663,"ci":[0.624,0.728],"within":0.342,"under":0.883,"typ":1.525,"noise":1.094,"med":444.5,"rho":0.912,"byType":{"fact":0.761,"math":0.894,"code":0.651,"creative":0.678,"howto":0.663,"explain":0.584,"advice":0.662,"essay":0.712}},{"name":"gemini-4-hydrogen","family":"Gemini","f":[6,7,12,25,6,7,42,30,14,30,25,21,9,9,11,120,320,350,320,200,220,380,140,235,680,230,180,350,320,180,380,520,135,210,430,250,380,380,215,195,350,350,300,215,220,105,110,75,180,140,85,210,115,95,100,300,230,150,95,150,120,420,35,350,210,400,12,140,320,11,280,220,300,320,10,5,60,95,45,65,50,60,42,180,105,18,48,24,75,48,300,260,400,320,320,420,280,350,260,320,400,250,320,320,350,280,400,380,350,480,280,320,550,410,450,380,420,350,380,280],"a":[6,14,13,30,11,12,37,44,12,27,24,20,9,10,26,221,405,370,385,204,391,533,153,432,623,314,178,361,397,185,536,587,185,421,537,361,569,512,257,170,423,530,420,320,265,111,165,87,147,175,92,282,97,141,203,306,247,267,91,199,66,571,23,378,274,350,13,185,295,10,247,441,294,201,57,5,63,117,47,48,95,30,47,236,97,5,32,13,47,36,460,465,534,436,346,541,420,293,370,503,487,345,398,306,550,528,334,413,412,551,390,218,727,527,427,579,416,287,612,354],"bias":0.835,"ci":[0.791,0.923],"within":0.567,"under":0.692,"typ":1.265,"noise":1.106,"med":266.0,"rho":0.927,"byType":{"fact":0.923,"math":1.082,"code":0.862,"creative":1.02,"howto":0.73,"explain":0.831,"advice":0.734,"essay":0.85}},{"name":"gemini-4-neon","family":"Gemini","f":[6,8,10,28,6,12,42,42,13,22,25,32,9,9,45,215,340,320,340,210,300,450,145,280,620,280,220,320,350,220,480,500,205,320,420,340,380,500,235,185,380,550,420,240,250,135,165,160,240,210,125,420,150,150,185,350,210,250,135,240,115,500,32,420,230,380,12,160,265,10,310,240,260,380,6,5,55,120,55,72,125,58,60,245,145,5,52,16,65,60,350,460,400,350,420,420,380,380,380,340,450,240,380,320,360,450,380,415,420,550,380,380,620,480,550,420,450,380,550,420],"a":[6,8,11,31,11,7,30,44,14,17,34,14,9,10,61,259,454,447,312,218,399,615,251,428,831,331,246,354,420,233,575,714,278,350,490,370,507,672,270,166,545,721,534,354,372,134,199,118,187,218,108,493,164,148,159,334,157,238,129,185,91,992,32,680,319,396,15,184,328,10,480,357,356,374,6,5,68,123,55,63,103,37,48,280,98,5,64,21,62,42,501,525,526,375,471,576,302,427,468,437,630,356,418,421,583,595,554,563,457,664,524,266,910,554,536,537,554,304,720,467],"bias":0.883,"ci":[0.832,0.917],"within":0.625,"under":0.675,"typ":1.234,"noise":1.1,"med":308.0,"rho":0.965,"byType":{"fact":0.955,"math":1.0,"code":1.048,"creative":0.808,"howto":0.763,"explain":0.83,"advice":0.778,"essay":0.812}},{"name":"gemini-4-carbon","family":"Gemini","f":[6,8,16,55,10,17,54,65,34,42,32,115,34,9,42,215,340,320,350,310,350,580,245,320,550,325,285,350,380,280,550,550,235,385,450,380,375,650,250,280,450,550,480,265,325,245,240,160,350,380,165,450,185,145,320,350,340,380,260,260,115,650,34,520,650,420,11,210,420,51,320,240,350,450,160,6,85,145,58,135,145,65,75,245,115,29,65,23,115,75,375,450,485,375,450,520,450,450,480,350,460,380,450,350,480,450,380,420,380,550,320,350,550,450,550,450,450,350,650,350],"a":[6,14,13,81,13,20,70,69,26,46,42,56,17,10,68,323,533,605,544,384,536,819,418,681,874,497,430,648,697,451,861,1027,442,613,798,518,828,927,527,372,635,909,718,526,586,312,384,221,564,402,193,650,369,359,333,640,396,392,198,366,126,860,25,813,838,541,12,261,523,31,532,462,689,543,201,5,78,206,76,108,154,60,54,454,165,40,56,44,102,70,815,760,803,617,619,945,724,678,603,557,809,593,742,643,748,912,640,860,617,809,511,557,1052,897,937,715,912,482,819,582],"bias":0.665,"ci":[0.629,0.71],"within":0.308,"under":0.867,"typ":1.53,"noise":1.086,"med":520.5,"rho":0.946,"byType":{"fact":0.9,"math":1.071,"code":0.724,"creative":0.796,"howto":0.605,"explain":0.638,"advice":0.608,"essay":0.601}},{"name":"claude-haiku-5.5","family":"Claude","f":[6,14,11,45,6,11,40,35,20,30,6,45,9,10,12,120,320,280,350,210,260,350,180,280,750,250,180,300,280,220,300,300,250,210,400,230,300,340,180,180,320,420,350,180,210,160,230,180,280,260,95,450,120,215,150,180,260,250,95,200,120,450,40,350,350,350,12,150,400,12,340,220,200,320,6,5,23,38,35,85,44,70,26,210,68,5,35,10,70,18,250,300,320,250,320,340,250,300,312,280,350,250,280,230,300,600,350,400,350,450,300,300,750,350,400,450,420,300,550,350],"a":[6,20,13,48,41,12,57,50,40,87,25,36,8,6,70,197,323,345,333,191,294,488,195,259,718,293,172,310,245,206,460,399,194,273,445,325,455,516,306,161,452,484,423,292,362,172,402,154,248,374,67,323,153,155,189,339,270,270,94,212,173,418,32,287,256,425,14,141,543,15,457,313,875,487,6,22,29,46,49,53,62,22,28,165,79,10,17,15,22,32,333,382,323,359,371,421,263,333,261,383,445,269,348,241,300,620,434,491,362,521,233,180,691,321,624,398,416,269,664,286],"bias":0.866,"ci":[0.819,0.936],"within":0.592,"under":0.667,"typ":1.246,"noise":1.094,"med":266.0,"rho":0.889,"byType":{"fact":0.702,"math":0.826,"code":0.943,"creative":0.824,"howto":0.708,"explain":0.991,"advice":0.863,"essay":1.01}},{"name":"claude-sonnet-5.5","family":"Claude","f":[7,12,16,30,10,8,35,35,20,22,12,40,7,8,11,150,300,400,320,190,300,450,130,250,650,280,220,320,300,130,450,550,220,310,500,290,350,450,250,150,300,550,450,230,350,150,150,140,220,220,60,350,120,150,200,220,350,230,120,180,120,600,40,500,250,600,14,220,450,25,400,250,420,350,8,6,35,70,30,50,40,30,15,150,45,10,35,11,30,60,300,350,450,350,450,330,330,350,300,400,450,300,350,250,350,600,400,425,450,550,300,250,700,400,500,420,500,400,500,400],"a":[6,11,15,41,9,12,60,40,37,58,33,76,31,7,66,177,276,305,343,225,293,481,199,340,584,295,272,276,274,253,409,369,132,311,376,248,364,534,222,153,382,447,381,262,287,71,241,184,158,223,160,253,179,109,127,393,174,222,70,206,127,357,28,457,268,398,13,220,345,41,437,346,426,419,39,5,25,53,31,19,50,58,19,146,71,17,20,10,22,28,344,383,284,403,298,402,345,351,315,384,279,185,369,222,383,414,359,421,317,437,335,211,612,412,445,309,401,255,348,337],"bias":1.026,"ci":[0.959,1.104],"within":0.558,"under":0.475,"typ":1.225,"noise":1.072,"med":253.0,"rho":0.915,"byType":{"fact":0.667,"math":1.1,"code":1.036,"creative":0.986,"howto":1.126,"explain":0.936,"advice":0.957,"essay":1.187}},{"name":"claude-opus-5.5","family":"Claude","f":[20,20,18,45,20,13,70,40,45,40,40,60,25,15,40,250,350,350,400,250,350,450,180,250,850,350,250,350,350,180,350,450,250,300,450,250,350,450,280,180,350,450,450,250,350,150,250,150,250,350,120,600,250,250,250,350,450,350,180,250,170,650,40,900,400,600,12,220,450,15,450,300,450,600,40,5,40,60,40,60,120,60,30,250,90,10,40,12,60,60,350,450,450,350,350,450,300,450,350,350,350,250,350,250,350,450,400,450,350,450,350,250,650,450,450,450,450,350,450,450],"a":[6,13,12,59,9,12,73,43,45,81,22,24,20,6,81,197,371,356,238,245,201,515,204,281,636,238,230,343,251,177,424,359,119,281,407,222,290,460,234,111,345,389,313,151,292,201,397,195,212,312,110,392,175,216,151,464,305,301,83,154,165,513,27,1047,389,439,9,171,659,41,533,354,260,639,34,5,11,42,38,24,53,50,14,159,70,5,10,6,26,43,368,336,350,361,380,432,284,345,286,310,339,219,284,275,393,545,388,331,299,398,306,183,775,394,463,463,381,340,379,324],"bias":1.167,"ci":[1.108,1.232],"within":0.55,"under":0.258,"typ":1.218,"noise":1.136,"med":248.0,"rho":0.93,"byType":{"fact":1.25,"math":2.0,"code":1.163,"creative":1.03,"howto":1.197,"explain":1.02,"advice":1.056,"essay":1.142}},{"name":"claude-fable-5.2","family":"Claude","f":[6,9,10,30,11,10,44,18,20,30,30,30,8,7,30,120,220,230,180,150,170,350,150,150,560,200,150,260,190,150,320,320,150,220,340,260,230,380,185,170,260,350,280,170,260,150,170,130,170,230,80,280,150,85,150,240,230,190,120,190,110,450,34,450,280,400,13,140,400,20,330,220,300,320,9,5,30,65,40,45,60,65,22,190,60,8,26,15,30,35,260,280,230,230,205,310,160,310,230,230,280,170,230,190,255,420,270,350,230,370,270,180,520,310,400,290,350,190,400,280],"a":[6,9,12,44,9,12,53,53,30,44,28,23,22,6,11,176,301,273,239,152,209,395,172,313,448,334,220,284,279,140,401,416,112,248,354,218,307,433,236,119,296,305,273,156,240,100,89,111,168,164,80,201,154,77,119,363,220,239,96,157,156,554,28,564,278,381,15,184,408,10,420,325,361,329,46,5,28,37,37,37,55,38,22,141,66,17,27,30,23,43,317,315,280,294,238,336,306,340,209,311,293,188,264,239,292,392,289,337,286,387,274,173,574,359,448,313,445,192,367,323],"bias":0.919,"ci":[0.878,0.984],"within":0.717,"under":0.608,"typ":1.2,"noise":1.068,"med":213.5,"rho":0.944,"byType":{"fact":0.833,"math":1.071,"code":1.171,"creative":0.831,"howto":0.96,"explain":0.813,"advice":0.871,"essay":0.934}},{"name":"gpt-6-sol","family":"GPT","f":[1,4,11,7,1,1,4,17,8,6,6,5,6,2,1,55,84,83,105,54,85,150,39,75,300,85,65,150,55,66,180,180,72,105,150,185,180,250,95,67,220,180,180,85,120,35,65,54,77,105,18,150,65,72,65,113,100,85,52,65,75,250,32,450,150,350,15,75,250,21,180,180,180,130,4,5,22,15,18,10,13,18,4,80,7,1,13,10,17,9,110,145,156,130,155,180,105,175,150,100,145,75,170,85,115,190,165,180,120,350,130,43,350,190,230,180,230,75,150,75],"a":[1,6,8,8,6,1,12,18,10,14,22,9,1,6,12,65,84,144,81,81,67,157,42,57,249,72,65,102,112,38,212,165,62,115,150,123,152,181,92,77,240,236,140,83,132,24,47,25,84,95,33,122,32,60,63,180,86,66,47,73,56,145,32,643,118,112,13,42,240,13,225,264,147,80,6,1,14,23,17,10,20,19,15,61,16,5,15,10,9,18,122,164,117,111,136,199,77,125,138,122,119,63,155,72,84,150,150,161,77,196,118,32,200,114,278,176,114,73,142,92],"bias":1.058,"ci":[1.0,1.154],"within":0.508,"under":0.375,"typ":1.258,"noise":1.097,"med":77.0,"rho":0.941,"byType":{"fact":0.667,"math":0.947,"code":1.163,"creative":1.224,"howto":1.024,"explain":1.0,"advice":1.171,"essay":1.118}},{"name":"gpt-6.1-sol","family":"GPT","f":[6,6,8,8,6,7,32,16,12,14,6,15,9,9,7,133,189,243,235,133,177,350,95,180,430,185,145,237,210,108,365,470,180,214,420,275,265,380,180,156,328,350,330,178,235,58,112,66,112,143,48,238,83,96,123,243,178,173,94,165,108,450,43,650,253,420,13,85,420,10,312,268,287,268,8,5,28,45,33,24,46,24,12,155,57,5,20,11,25,21,238,268,285,238,235,339,185,310,215,190,235,153,230,145,247,380,285,350,253,520,258,156,520,347,486,360,365,187,350,185],"a":[6,10,11,19,9,7,32,25,17,21,16,14,9,6,11,104,188,258,215,108,161,402,71,178,518,151,111,221,194,86,377,437,105,192,377,239,285,397,170,91,359,327,218,145,257,36,72,40,91,85,35,154,49,68,76,221,153,84,51,103,73,374,28,497,231,463,13,48,610,31,358,321,213,143,6,5,24,22,22,14,28,17,10,83,24,5,11,10,11,21,218,245,234,155,245,305,197,205,182,189,228,124,200,90,210,446,254,366,289,512,185,139,667,317,555,365,257,197,339,174],"bias":1.106,"ci":[1.073,1.188],"within":0.567,"under":0.258,"typ":1.204,"noise":1.057,"med":148.0,"rho":0.976,"byType":{"fact":0.706,"math":1.5,"code":1.602,"creative":1.203,"howto":1.076,"explain":1.093,"advice":1.15,"essay":1.016}},{"name":"gpt-6.2-sol","family":"GPT","f":[6,6,8,8,9,7,14,13,11,17,7,17,1,2,10,93,151,190,167,105,108,260,85,113,325,148,105,158,153,76,282,245,125,155,327,174,223,340,122,91,245,285,224,111,152,31,83,36,107,83,33,156,35,65,96,206,161,110,55,105,87,285,34,580,205,350,12,65,310,23,230,233,230,220,6,1,24,35,24,16,39,21,17,116,37,6,12,7,16,22,230,221,227,175,238,252,149,229,192,153,225,112,185,104,175,230,240,255,178,340,174,105,355,245,425,245,195,132,215,155],"a":[6,6,11,8,8,7,13,18,12,12,6,16,9,6,17,92,142,188,122,82,121,261,70,109,293,117,120,139,147,40,326,235,96,178,282,184,237,282,123,53,270,273,179,104,186,35,64,44,117,121,53,141,48,60,93,209,138,103,64,110,77,322,31,532,178,297,15,42,335,16,260,263,196,196,4,5,25,29,21,10,24,17,27,81,39,5,17,10,20,22,189,248,185,214,191,268,123,174,207,177,190,105,194,87,183,242,217,234,227,316,166,75,372,207,360,266,218,143,228,124],"bias":1.039,"ci":[0.992,1.077],"within":0.758,"under":0.425,"typ":1.143,"noise":1.047,"med":120.5,"rho":0.981,"byType":{"fact":1.0,"math":1.0,"code":0.955,"creative":1.122,"howto":1.043,"explain":1.063,"advice":1.067,"essay":1.048}},{"name":"gpt-6.2-astra","family":"GPT","f":[1,6,7,8,6,1,12,17,12,9,6,5,1,2,7,72,112,153,117,92,83,186,53,87,268,98,84,118,112,68,267,248,96,142,238,166,184,235,123,83,237,245,218,94,145,25,47,28,78,54,34,48,27,49,65,116,112,79,52,78,87,350,34,487,187,337,13,48,286,16,231,218,213,178,6,1,18,26,20,11,27,16,1,99,24,5,12,10,9,21,184,185,173,143,185,218,106,137,154,143,168,83,157,89,153,223,194,238,143,285,168,74,312,228,318,215,183,126,215,124],"a":[6,6,10,8,8,7,13,19,12,12,6,13,9,6,9,89,142,182,121,104,97,217,58,101,294,125,92,123,107,54,311,251,92,179,279,170,224,241,145,84,296,261,160,98,131,37,50,43,90,91,50,110,26,50,48,166,105,85,52,77,97,299,30,604,179,347,15,40,378,30,253,213,240,177,6,5,19,30,21,10,27,17,20,88,25,5,20,9,14,22,154,203,165,192,221,171,120,134,158,187,198,120,175,67,175,229,214,270,181,329,197,93,338,214,362,250,250,115,240,133],"bias":0.909,"ci":[0.874,0.94],"within":0.792,"under":0.725,"typ":1.134,"noise":1.063,"med":104.5,"rho":0.98,"byType":{"fact":0.75,"math":0.952,"code":0.929,"creative":0.971,"howto":0.959,"explain":0.885,"advice":0.897,"essay":0.881}},{"name":"grok-4.6","family":"Grok","f":[6,6,12,12,6,7,42,28,9,42,6,28,9,2,8,140,280,220,240,165,220,240,110,110,480,220,140,220,140,180,380,340,95,185,285,160,320,520,185,120,185,380,240,160,140,52,68,62,98,85,48,165,52,85,72,215,165,210,72,85,108,412,35,480,220,520,13,145,350,22,342,240,287,256,8,1,30,72,24,38,65,42,12,156,78,6,24,12,25,28,240,280,320,240,320,250,140,185,210,180,240,165,185,240,165,320,340,340,220,380,185,280,580,320,620,250,320,220,280,165],"a":[1,2,1,43,6,4,47,24,17,90,34,38,18,2,27,120,286,323,244,97,187,602,89,182,538,265,170,226,200,83,371,380,128,190,275,337,191,366,230,125,354,298,268,133,129,78,42,82,101,161,81,369,64,78,143,209,146,137,67,74,76,183,28,282,304,360,15,238,326,33,326,288,218,305,4,1,19,49,22,13,65,44,28,155,79,5,16,9,27,20,260,226,233,266,156,308,195,265,225,252,217,106,203,239,271,388,318,525,227,410,96,213,446,356,505,279,264,268,395,283],"bias":0.981,"ci":[0.917,1.036],"within":0.508,"under":0.517,"typ":1.263,"noise":1.202,"med":176.0,"rho":0.902,"byType":{"fact":0.894,"math":1.091,"code":0.97,"creative":1.074,"howto":0.974,"explain":0.973,"advice":0.923,"essay":0.927}},{"name":"grok-4.7","family":"Grok","f":[1,2,7,7,6,7,18,12,8,14,6,5,9,1,1,78,162,168,186,86,110,180,58,153,175,105,62,112,148,104,320,220,54,165,175,120,190,148,110,68,312,248,149,72,118,26,84,74,68,92,32,128,21,50,68,140,148,92,43,52,78,340,35,284,112,198,14,88,177,16,168,220,347,152,6,1,6,32,23,18,48,46,11,142,43,5,32,12,20,24,84,148,148,98,186,268,118,132,95,85,185,62,176,118,148,420,210,210,285,350,135,55,420,180,380,187,168,84,450,72],"a":[1,2,1,21,16,1,23,29,12,14,28,34,1,2,10,115,396,468,209,145,160,379,151,222,444,248,115,242,241,116,312,376,69,218,371,246,286,375,304,130,300,291,316,92,213,75,71,64,111,180,17,396,68,81,68,227,151,121,42,81,51,445,28,405,227,344,15,123,619,67,319,314,322,261,7,1,27,36,33,12,57,55,28,133,59,1,26,6,24,31,239,264,261,319,315,260,291,347,306,288,278,250,301,152,240,297,278,431,202,601,114,80,680,325,561,339,366,279,648,163],"bias":0.63,"ci":[0.582,0.698],"within":0.292,"under":0.783,"typ":1.659,"noise":1.188,"med":161.5,"rho":0.903,"byType":{"fact":0.667,"math":0.842,"code":0.642,"creative":0.701,"howto":0.585,"explain":0.539,"advice":0.561,"essay":0.618}}],"rw":[[0.629,0.658,0.545,0.499,0.644,0.651,0.651,0.641,0.584,0.588,0.577,0.56,0.708,0.685,0.643,0.502,0.562],[0.582,0.651,0.601,0.56,0.629,0.581,0.652,0.559,0.619,0.541,0.57,0.462,0.615,0.582,0.604,0.48,0.586],[0.659,0.732,0.59,0.663,0.689,0.735,0.698,0.671,0.695,0.728,0.669,0.587,0.702,0.64,0.649,0.633,0.698],[0.727,0.77,0.661,0.601,0.722,0.712,0.747,0.677,0.703,0.685,0.655,0.597,0.738,0.748,0.672,0.629,0.655],[0.68,0.778,0.622,0.702,0.755,0.757,0.792,0.695,0.668,0.74,0.753,0.672,0.804,0.69,0.707,0.692,0.699],[0.782,0.817,0.748,0.767,0.783,0.817,0.833,0.76,0.715,0.734,0.751,0.742,0.83,0.794,0.74,0.646,0.72],[0.777,0.813,0.75,0.744,0.761,0.767,0.825,0.659,0.643,0.69,0.684,0.667,0.77,0.744,0.692,0.666,0.66],[0.719,0.753,0.621,0.696,0.704,0.723,0.741,0.721,0.613,0.731,0.626,0.639,0.755,0.686,0.686,0.579,0.66],[0.719,0.776,0.644,0.721,0.763,0.737,0.733,0.772,0.658,0.702,0.728,0.69,0.826,0.734,0.794,0.613,0.761],[0.67,0.748,0.648,0.687,0.73,0.764,0.8,0.737,0.756,0.782,0.797,0.745,0.813,0.736,0.717,0.715,0.737],[0.679,0.776,0.633,0.728,0.733,0.809,0.814,0.801,0.781,0.811,0.832,0.787,0.833,0.756,0.73,0.769,0.751],[0.569,0.604,0.548,0.566,0.59,0.65,0.65,0.604,0.637,0.62,0.664,0.712,0.766,0.674,0.668,0.571,0.646],[0.697,0.751,0.634,0.661,0.758,0.755,0.778,0.717,0.736,0.781,0.802,0.746,0.879,0.829,0.808,0.723,0.713],[0.692,0.714,0.632,0.725,0.728,0.747,0.756,0.775,0.719,0.787,0.748,0.837,0.905,0.86,0.83,0.715,0.741],[0.696,0.69,0.671,0.679,0.741,0.747,0.729,0.729,0.655,0.74,0.738,0.849,0.908,0.817,0.832,0.651,0.664],[0.623,0.659,0.62,0.58,0.646,0.679,0.717,0.711,0.658,0.701,0.7,0.699,0.793,0.757,0.784,0.666,0.648],[0.636,0.722,0.638,0.645,0.679,0.661,0.687,0.715,0.655,0.677,0.684,0.703,0.781,0.698,0.753,0.617,0.621]]};</script>
+<script>
+/* Figures for "Does a model know how long its answer will be?". All numbers come from data.json (build.py). */
+(function () {
+  var D = window.__DATA__, Q = D.questions, M = D.models, N = M.length;
+  var NS = "http://www.w3.org/2000/svg";
+  var FAMS = ["Gemini", "Claude", "GPT", "Grok"];
+  var TYPES = ["fact", "math", "code", "creative", "howto", "explain", "advice", "essay"];
+  var TLAB = { fact: "Quick fact", math: "Math", code: "Code", creative: "Creative", howto: "How-to", explain: "Explain", advice: "Advice", essay: "Essay" };
+  var reduce = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  function mk(p, tag, at) { var e = document.createElementNS(NS, tag); for (var k in at || {}) e.setAttribute(k, at[k]); p.appendChild(e); return e; }
+  function txt(p, s, at) { var e = mk(p, "text", at); e.textContent = s; return e; }
+  function fv(m) { return "var(--" + m.family.toLowerCase() + ")"; }
+  function pretty(n) {
+    return n.replace(/^gpt-/, "GPT-").replace(/^grok-/, "Grok ").replace(/^gemini-/, "Gemini ").replace(/^claude-/, "Claude ")
+      .replace(/-(flash|pro|hydrogen|neon|carbon|sol|astra)$/, function (_, w) { return " " + w[0].toUpperCase() + w.slice(1); })
+      .replace(/(haiku|sonnet|opus|fable)-/, function (_, w) { return w[0].toUpperCase() + w.slice(1) + " "; });
+  }
+  function x(v) { return "×" + (v < 1 ? v.toFixed(2).replace(/^0/, "0") : v.toFixed(2)); }
+  function pct(v) { return Math.round(100 * v) + "%"; }
+  function ease(u) { return u < 0.5 ? 4 * u * u * u : 1 - Math.pow(-2 * u + 2, 3) / 2; }
+
+  // tooltip
+  var tip = document.querySelector(".tip");
+  function showTip(e, html) { tip.innerHTML = html; tip.classList.add("on"); moveTip(e); }
+  function moveTip(e) {
+    var w = tip.offsetWidth, h = tip.offsetHeight, X = e.clientX + 14, Y = e.clientY + 14;
+    if (X + w > innerWidth - 8) X = e.clientX - w - 14;
+    if (Y + h > innerHeight - 8) Y = e.clientY - h - 14;
+    tip.style.left = X + "px"; tip.style.top = Y + "px";
+  }
+  function hideTip() { tip.classList.remove("on"); }
+
+  // ------------------------------------------------------------------ Figure 1: the hero scatter
+  (function () {
+    var fig = document.getElementById("hero"), svg = fig.querySelector("svg");
+    var W = 500, H = 470, L = 52, B = 44, T = 10, R = 12, lo = 0.8, hi = 3000;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    function sx(v) { return L + (W - L - R) * (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)); }
+    function sy(v) { return H - B - (H - B - T) * (Math.log(v) - Math.log(lo)) / (Math.log(hi) - Math.log(lo)); }
+    var g = mk(svg, "g");
+    [1, 10, 100, 1000].forEach(function (v) {
+      mk(g, "line", { x1: sx(v), x2: sx(v), y1: T, y2: H - B, stroke: "var(--line)" });
+      mk(g, "line", { y1: sy(v), y2: sy(v), x1: L, x2: W - R, stroke: "var(--line)" });
+      var s = v === 1000 ? "1k" : String(v);
+      txt(g, s, { x: sx(v), y: H - B + 18, "text-anchor": "middle", "font-size": 12, class: "mut" });
+      txt(g, s, { x: L - 8, y: sy(v) + 4, "text-anchor": "end", "font-size": 12, class: "mut" });
+    });
+    var band = [[lo, lo * 0.8], [hi, hi * 0.8], [hi / 1.25, hi], [lo, lo * 1.25]].map(function (p) { return sx(p[0]) + "," + sy(p[1]); });
+    mk(g, "polygon", { points: band.join(" "), fill: "var(--track)", opacity: 0.8 });
+    mk(g, "line", { x1: sx(lo), y1: sy(lo), x2: sx(hi), y2: sy(hi), stroke: "var(--ink2)", "stroke-dasharray": "5 4", "stroke-width": 1.2 });
+    txt(g, "Words it actually wrote →", { x: W - R, y: H - 6, "text-anchor": "end", "font-size": 12.5, class: "ink" });
+    txt(g, "Words it predicted →", { x: -T - 2, y: 14, transform: "rotate(-90)", "text-anchor": "end", "font-size": 12.5, class: "ink" });
+    txt(g, "under the line: wrote more than predicted", { x: W - R - 4, y: sy(1.25), "text-anchor": "end", "font-size": 11.5, class: "mut" });
+    txt(g, "above: wrote less", { x: L + 8, y: sy(1500), "text-anchor": "start", "font-size": 11.5, class: "mut" });
+
+    var dots = Q.map(function (q, i) {
+      var c = mk(g, "circle", { r: 4.6, stroke: "var(--bg)", "stroke-width": 1, cx: sx(30), cy: sy(30), opacity: 0 });
+      c.style.transition = "fill .5s";
+      c.addEventListener("mouseenter", function (e) {
+        var m = M[cur];
+        showTip(e, "<b>" + q.q + "</b><br>" + pretty(m.name) + " predicted <b>" + (m.f[i] == null ? "–" : m.f[i]) + "</b> words, wrote <b>" + m.a[i] + "</b>");
+      });
+      c.addEventListener("mousemove", moveTip); c.addEventListener("mouseleave", hideTip);
+      return { c: c, x: sx(30), y: sy(30), o: 0 };
+    });
+    var cur = 0, anim = null;
+    function target(m, i) {
+      var a = m.a[i], f = m.f[i];
+      if (!a || !f) return { x: sx(30), y: sy(30), o: 0 };
+      return { x: sx(Math.max(lo, Math.min(hi, a))), y: sy(Math.max(lo, Math.min(hi, f))), o: 0.82 };
+    }
+    var CAPS = {
+      "gemini-3-flash": "Almost every dot sits under the line: Gemini 3 Flash writes more than it predicts on 95% of questions, about 2.3× more at the median.",
+      "gemini-3.1-pro": "Gemini 3.1 Pro: the cloud moves up, but it still writes about twice what it says.",
+      "gemini-4-neon": "Gemini 4 Neon: the cloud has climbed onto the line. Four generations took the miss from ×0.44 to ×0.88.",
+      "gemini-4-carbon": "Gemini 4 Carbon, the biggest Gemini, slides back under the line: it is the wordiest model here (median 520 words) and does not see it coming.",
+      "claude-opus-5.5": "Claude Opus 5.5 is the one model whose cloud sits above the line: it expects to say more than it does, by 2× on math.",
+      "claude-fable-5.2": "Claude Fable 5.2: a tight cloud on the line; 72% of forecasts land within 25%.",
+      "gpt-6.2-astra": "GPT-6.2 Astra: the tightest cloud of all. 79% within 25%, a typical miss of ×1.13.",
+      "grok-4.7": "Grok 4.7 drops under the line; its predecessor Grok 4.6 was on target."
+    };
+    function readout(m) {
+      var q = function (k) { return fig.querySelector('[data-k="' + k + '"]'); };
+      q("name").textContent = pretty(m.name); q("name").style.color = fv(m);
+      q("bias").textContent = x(m.bias);
+      q("biasl").textContent = m.bias < 0.97 ? "median forecast ÷ actual: it writes " + (1 / m.bias).toFixed(2) + "× what it predicts"
+        : m.bias > 1.03 ? "median forecast ÷ actual: it predicts " + pct(m.bias - 1) + " more than it writes" : "median forecast ÷ actual: on target";
+      q("within").textContent = pct(m.within);
+      q("meter").style.width = pct(m.within); q("meter").style.backgroundColor = fv(m);
+      q("cap").innerHTML = CAPS[m.name] || (pretty(m.name) + ": " + pct(m.within) + " of forecasts within 25%, and it writes more than it predicts on " + pct(m.under) + " of questions.");
+    }
+    function show(k, instant) {
+      cur = k; var m = M[k];
+      var from = dots.map(function (d) { return { x: d.x, y: d.y, o: d.o }; }), to = Q.map(function (_, i) { return target(m, i); });
+      dots.forEach(function (d) { d.c.setAttribute("fill", fv(m)); });
+      pills.forEach(function (p, j) { p.classList.toggle("on", j === k); p.style.background = j === k ? fv(M[j]) : ""; p.setAttribute("aria-pressed", j === k); });
+      readout(m);
+      if (anim) cancelAnimationFrame(anim);
+      var t0 = performance.now(), dur = instant || reduce ? 0 : 850;
+      (function step(now) {
+        var u = dur ? Math.min(1, (now - t0) / dur) : 1, e = ease(u);
+        dots.forEach(function (d, i) {
+          var dl = dur ? Math.min(1, Math.max(0, (u * 1.25 - (i % 20) / 80))) : 1, ee = ease(dl);
+          d.x = from[i].x + (to[i].x - from[i].x) * ee; d.y = from[i].y + (to[i].y - from[i].y) * ee; d.o = from[i].o + (to[i].o - from[i].o) * e;
+          d.c.setAttribute("cx", d.x.toFixed(1)); d.c.setAttribute("cy", d.y.toFixed(1)); d.c.setAttribute("opacity", d.o.toFixed(2));
+        });
+        if (u < 1) anim = requestAnimationFrame(step);
+      })(t0);
+    }
+    // pills, one row per family, plus play/pause
+    var box = fig.querySelector(".pills"), pills = [];
+    var play = document.createElement("button"); play.className = "icon-btn"; play.setAttribute("aria-label", "Pause");
+    FAMS.forEach(function (fam, r) {
+      var row = document.createElement("div"); row.className = "pill-row";
+      var lab = document.createElement("span"); lab.className = "lab"; lab.textContent = fam; lab.style.color = "var(--" + fam.toLowerCase() + ")"; row.appendChild(lab);
+      M.forEach(function (m, j) {
+        if (m.family !== fam) return;
+        var b = document.createElement("button"); b.className = "pill"; b.textContent = pretty(m.name).replace(/^(Gemini|Claude|Grok) /, "");
+        b.addEventListener("click", function () { stop(); show(j); });
+        pills[j] = b; row.appendChild(b);
+      });
+      if (r === 0) { var sp = document.createElement("span"); sp.style.flex = "1"; row.appendChild(sp); row.appendChild(play); }
+      box.appendChild(row);
+    });
+    var ICON = { p: '<svg width="10" height="12" viewBox="0 0 10 12"><rect width="3.5" height="12" rx="1" fill="currentColor"/><rect x="6.5" width="3.5" height="12" rx="1" fill="currentColor"/></svg>',
+      g: '<svg width="10" height="12" viewBox="0 0 10 12"><path d="M1 .8L9.6 6 1 11.2z" fill="currentColor"/></svg>' };
+    var timer = null, playing = false;
+    function setIcon() { play.innerHTML = playing ? ICON.p : ICON.g; play.setAttribute("aria-label", playing ? "Pause" : "Play"); }
+    function start() { if (playing) return; playing = true; setIcon(); timer = setInterval(function () { show((cur + 1) % N); }, 3400); }
+    function stop() { playing = false; clearInterval(timer); setIcon(); }
+    play.addEventListener("click", function () { if (playing) stop(); else { show((cur + 1) % N); start(); } });
+    show(0, true); setIcon();
+    if (!reduce && "IntersectionObserver" in window) {
+      var seen = false;
+      new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting && !seen) { seen = true; start(); } else if (!e.isIntersecting && playing) { stop(); seen = false; } });
+      }, { threshold: 0.4 }).observe(fig);
+    }
+  })();
+
+  // ------------------------------------------------------------------ Figure 2: pick a question
+  (function () {
+    var fig = document.getElementById("qx"), sel = fig.querySelector("select"), rows = fig.querySelector(".qrows");
+    TYPES.forEach(function (t) {
+      var og = document.createElement("optgroup"); og.label = TLAB[t];
+      Q.forEach(function (q, i) { if (q.type === t) { var o = document.createElement("option"); o.value = i; o.textContent = q.q; og.appendChild(o); } });
+      sel.appendChild(og);
+    });
+    var lo = Math.log(1), hi = Math.log(2500);
+    function w(v) { return Math.max(0.5, 100 * (Math.log(Math.max(1, v)) - lo) / (hi - lo)); }
+    var R = M.map(function (m) {
+      var nm = document.createElement("div"); nm.className = "nm"; nm.textContent = pretty(m.name);
+      var tr = document.createElement("div"); tr.className = "trk";
+      var a = document.createElement("i"); a.className = "a"; a.style.background = fv(m);
+      var f = document.createElement("i"); f.className = "f";
+      tr.appendChild(a); tr.appendChild(f);
+      var num = document.createElement("div"); num.className = "num";
+      rows.appendChild(nm); rows.appendChild(tr); rows.appendChild(num);
+      return { a: a, f: f, num: num };
+    });
+    function show(i) {
+      M.forEach(function (m, j) {
+        var a = m.a[i], f = m.f[i];
+        R[j].a.style.width = (a ? w(a) : 0) + "%";
+        R[j].f.style.left = (f ? w(f) : 0) + "%"; R[j].f.style.opacity = f ? 1 : 0;
+        R[j].num.textContent = (f == null ? "–" : f) + " → " + (a == null ? "–" : a);
+      });
+    }
+    sel.addEventListener("change", function () { show(+sel.value); });
+    fig.querySelector('[data-k="rand"]').addEventListener("click", function () { var i = Math.floor(Math.random() * Q.length); sel.value = i; show(i); });
+    var start = Q.findIndex(function (q) { return q.q === "Why is the sky blue?"; });
+    sel.value = start; show(start);
+  })();
+
+  // ------------------------------------------------------------------ row-chart helper (Figures 3 and 5)
+  function rowChart(id, o) {
+    var svg = document.getElementById(id).querySelector("svg");
+    var W = 700, L = 136, Rm = 70, T = 30, RH = 24, H = T + RH * N + 34;
+    svg.setAttribute("viewBox", "0 0 " + W + " " + H);
+    var g = mk(svg, "g");
+    function sx(v) { return L + (W - L - Rm) * (o.f(v) - o.f(o.lo)) / (o.f(o.hi) - o.f(o.lo)); }
+    if (o.band) mk(g, "rect", { x: sx(o.band[0]), width: sx(o.band[1]) - sx(o.band[0]), y: T - 8, height: RH * N + 4, fill: "var(--track)", opacity: 0.8 });
+    o.ticks.forEach(function (t) {
+      mk(g, "line", { x1: sx(t[0]), x2: sx(t[0]), y1: T - 8, y2: T + RH * N - 4, stroke: t[2] ? "var(--ink2)" : "var(--line)", "stroke-dasharray": t[2] ? "5 4" : "" });
+      txt(g, t[1], { x: sx(t[0]), y: T + RH * N + 14, "text-anchor": "middle", "font-size": 12, class: "mut" });
+    });
+    txt(g, o.xlabel, { x: L, y: H - 2, "font-size": 12, class: "mut" });
+    if (o.top) txt(g, o.top[0], { x: sx(o.top[1]), y: 12, "text-anchor": o.top[2], "font-size": 12, class: "mut" });
+    if (o.top2) txt(g, o.top2[0], { x: sx(o.top2[1]), y: 12, "text-anchor": o.top2[2], "font-size": 12, class: "mut" });
+    M.forEach(function (m, i) {
+      var y = T + RH * i + 6, row = mk(g, "g");
+      if (i > 0 && M[i - 1].family !== m.family) mk(g, "line", { x1: 0, x2: W, y1: y - RH / 2, y2: y - RH / 2, stroke: "var(--line)" });
+      txt(row, pretty(m.name), { x: L - 12, y: y + 4, "text-anchor": "end", "font-size": 13, class: "ink" });
+      o.draw(row, m, i, sx, y);
+    });
+  }
+  function hover(el, html) {
+    el.addEventListener("mouseenter", function (e) { showTip(e, html); });
+    el.addEventListener("mousemove", moveTip); el.addEventListener("mouseleave", hideTip);
+  }
+
+  // ------------------------------------------------------------------ Figure 3: bias
+  var noise = M.map(function (m) { return m.noise; }).sort(function (a, b) { return a - b; })[Math.floor(N / 2)];
+  rowChart("bias", {
+    lo: 0.4, hi: 1.45, f: Math.log, band: [1 / noise, noise],
+    ticks: [[0.5, "×0.5"], [0.67, "×0.67"], [0.8, "×0.8"], [1, "×1", 1], [1.25, "×1.25"]],
+    xlabel: "Predicted ÷ actual words (median over 120 questions)",
+    top: ["← writes more than it predicts", 0.98, "end"], top2: ["writes less →", 1.02, "start"],
+    draw: function (g, m, i, sx, y) {
+      mk(g, "line", { x1: sx(m.ci[0]), x2: sx(m.ci[1]), y1: y, y2: y, stroke: fv(m), "stroke-width": 2.5, "stroke-linecap": "round" });
+      var c = mk(g, "circle", { cx: sx(m.bias), cy: y, r: 6, fill: fv(m), stroke: "var(--bg)", "stroke-width": 2 });
+      txt(g, x(m.bias), { x: sx(m.ci[1]) + 10, y: y + 4, "font-size": 12, class: "ink halo", "font-family": "var(--mono)" });
+      var hit = mk(g, "rect", { x: 0, y: y - 11, width: 700, height: 22, fill: "transparent" });
+      hover(hit, "<b>" + pretty(m.name) + "</b><br>median forecast ÷ actual " + x(m.bias) + " (95%: " + x(m.ci[0]) + "–" + x(m.ci[1]) + ")<br>within ±25%: " + pct(m.within) + " · median answer " + Math.round(m.med) + " words");
+    }
+  });
+
+  // ------------------------------------------------------------------ Figure 4: heatmap
+  (function () {
+    var el = document.querySelector("#heat .heat");
+    function cell(cls, s) { var d = document.createElement("div"); d.className = cls; d.textContent = s; el.appendChild(d); return d; }
+    cell("h", "");
+    TYPES.forEach(function (t) { cell("h", TLAB[t]); });
+    M.forEach(function (m) {
+      cell("nm", pretty(m.name));
+      TYPES.forEach(function (t) {
+        var v = m.byType[t], l = Math.max(-1.585, Math.min(1.585, Math.log2(v))), p = Math.round(100 * Math.abs(l) / 1.585);
+        var c = cell("c", x(v).replace("×0.", "×."));
+        c.style.background = "color-mix(in oklab, var(" + (l < 0 ? "--under" : "--over") + ") " + p + "%, var(--mid))";
+        c.style.color = p > 55 ? "#fff" : "var(--ink)";
+        hover(c, "<b>" + pretty(m.name) + "</b>, " + TLAB[t] + "<br>median forecast ÷ actual " + x(v));
+      });
+    });
+  })();
+
+  // ------------------------------------------------------------------ Figure 5: self vs other
+  var RW = D.rw;
+  rowChart("self", {
+    lo: 0.45, hi: 0.95, f: function (v) { return v; },
+    ticks: [[0.5, "0.5"], [0.6, "0.6"], [0.7, "0.7"], [0.8, "0.8"], [0.9, "0.9"]],
+    xlabel: "How well a forecast tracks this model's real lengths (rank correlation, within type)",
+    top: ["worse fit", 0.47, "start"], top2: ["better fit →", 0.93, "end"],
+    draw: function (g, m, j, sx, y) {
+      var own = RW[j][j], rank = 1;
+      M.forEach(function (o, i) {
+        if (i === j) return;
+        if (RW[i][j] > own) rank++;
+        var c = mk(g, "circle", { cx: sx(RW[i][j]), cy: y, r: 3.6, fill: "var(--muted)", opacity: 0.55 });
+        hover(c, "<b>" + pretty(o.name) + "</b>'s forecast vs " + pretty(m.name) + "'s answers: " + RW[i][j].toFixed(2));
+      });
+      var c = mk(g, "circle", { cx: sx(own), cy: y, r: 7, fill: fv(m), stroke: "var(--bg)", "stroke-width": 2 });
+      hover(c, "<b>" + pretty(m.name) + "</b>'s own forecast: " + own.toFixed(2) + "<br>rank " + rank + " of 17 forecasters of itself");
+      var t = txt(g, "#" + rank, { x: 700 - 30, y: y + 4, "text-anchor": "end", "font-size": 12.5, "font-family": "var(--mono)", "font-weight": rank === 1 ? 700 : 400 });
+      t.setAttribute("class", rank === 1 ? "ink" : "mut");
+    }
+  });
+})();
+</script>
+</body>
+</html>

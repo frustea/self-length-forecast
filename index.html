@@ -203,7 +203,7 @@ Question: Why is the sky blue?</span></p>
     <figcaption><b>Figure 3.</b> Dot: median predicted ÷ actual words. Line: 95% bootstrap interval. The grey band is the run-to-run noise of a typical model: two answers to the same question differ by about this much.</figcaption>
   </figure>
   <p>The <span class="fam gemini">Gemini</span> line is a clean staircase: ×0.44, ×0.55, ×0.66, ×0.66, then ×0.83 and ×0.88 for the Gemini 4 models. The exception is Gemini 4 Carbon, the biggest of them, which drops back to ×0.66. It is also the wordiest model in the set, with a median answer of 520 words.</p>
-  <p><span class="fam claude">Claude Opus 5.5</span> is the only model that overestimates. On math it predicts twice what it writes: it expects to show its working, then answers the train-timetable question in 11 words instead of 40.</p>
+  <p><span class="fam claude">Claude Opus 5.5</span> over-predicts more than any other model: its forecast is too long on 72% of questions (GPT-6.1 Sol is next, at 68%). On math it predicts twice what it writes: it expects to show its working, then answers the train-timetable question in 11 words instead of 40.</p>
 
   <h2><span class="num">3</span>Where it goes wrong</h2>
   <figure id="heat">
@@ -322,7 +322,7 @@ Question: Why is the sky blue?</span></p>
       "gemini-3.1-pro": "Gemini 3.1 Pro: the cloud moves up, but it still writes about twice what it says.",
       "gemini-4-neon": "Gemini 4 Neon: the cloud has climbed onto the line. Four generations took the miss from ×0.44 to ×0.88.",
       "gemini-4-carbon": "Gemini 4 Carbon, the biggest Gemini, slides back under the line: it is the wordiest model here (median 520 words) and does not see it coming.",
-      "claude-opus-5.5": "Claude Opus 5.5 is the one model whose cloud sits above the line: it expects to say more than it does, by 2× on math.",
+      "claude-opus-5.5": "Claude Opus 5.5's cloud sits above the line: it predicts too long on 72% of questions, more than any other model, and 2× on math.",
       "claude-fable-5.2": "Claude Fable 5.2: a tight cloud on the line; 72% of forecasts land within 25%.",
       "gpt-6.2-astra": "GPT-6.2 Astra: the tightest cloud of all. 79% within 25%, a typical miss of ×1.13.",
       "grok-4.7": "Grok 4.7 drops under the line; its predecessor Grok 4.6 was on target."

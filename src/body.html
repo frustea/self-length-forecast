@@ -53,7 +53,7 @@ Question: Why is the sky blue?</span></p>
     <figcaption><b>Figure 3.</b> Dot: median predicted ÷ actual words. Line: 95% bootstrap interval. The grey band is the run-to-run noise of a typical model: two answers to the same question differ by about this much.</figcaption>
   </figure>
   <p>The <span class="fam gemini">Gemini</span> line is a clean staircase: ×0.44, ×0.55, ×0.66, ×0.66, then ×0.83 and ×0.88 for the Gemini 4 models. The exception is Gemini 4 Carbon, the biggest of them, which drops back to ×0.66. It is also the wordiest model in the set, with a median answer of 520 words.</p>
-  <p><span class="fam claude">Claude Opus 5.5</span> is the only model that overestimates. On math it predicts twice what it writes: it expects to show its working, then answers the train-timetable question in 11 words instead of 40.</p>
+  <p><span class="fam claude">Claude Opus 5.5</span> over-predicts more than any other model: its forecast is too long on 72% of questions (GPT-6.1 Sol is next, at 68%). On math it predicts twice what it writes: it expects to show its working, then answers the train-timetable question in 11 words instead of 40.</p>
 
   <h2><span class="num">3</span>Where it goes wrong</h2>
   <figure id="heat">

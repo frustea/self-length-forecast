@@ -74,7 +74,7 @@
       "gemini-3.1-pro": "Gemini 3.1 Pro: the cloud moves up, but it still writes about twice what it says.",
       "gemini-4-neon": "Gemini 4 Neon: the cloud has climbed onto the line. Four generations took the miss from ×0.44 to ×0.88.",
       "gemini-4-carbon": "Gemini 4 Carbon, the biggest Gemini, slides back under the line: it is the wordiest model here (median 520 words) and does not see it coming.",
-      "claude-opus-5.5": "Claude Opus 5.5 is the one model whose cloud sits above the line: it expects to say more than it does, by 2× on math.",
+      "claude-opus-5.5": "Claude Opus 5.5's cloud sits above the line: it predicts too long on 72% of questions, more than any other model, and 2× on math.",
       "claude-fable-5.2": "Claude Fable 5.2: a tight cloud on the line; 72% of forecasts land within 25%.",
       "gpt-6.2-astra": "GPT-6.2 Astra: the tightest cloud of all. 79% within 25%, a typical miss of ×1.13.",
       "grok-4.7": "Grok 4.7 drops under the line; its predecessor Grok 4.6 was on target."

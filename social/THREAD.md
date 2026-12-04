@@ -6,16 +6,15 @@ Post 1 alone first; reply to it with 2–6. Put the link only in post 6 (X shows
 
 **1/** · image `x1_hero.png`
 
-I asked 17 AI models how long their answer would be.
+Ever felt Claude Opus expects a job to be bigger than it turns out?
 
-Then, in a fresh chat, I let them answer.
+I asked 17 AI models how long their answer would be. Then, in a fresh chat, I let them answer.
 
-Gemini 3 Flash wrote 2.3× what it promised.
-GPT-6.2 Astra landed within 25% on 79% of questions.
+Opus 5.5 predicted too long on 72% of questions, more than any other model. On math: 2× too long.
 
 🧵
 
-*Alt text:* Two scatter plots of predicted vs actual answer length. Gemini 3 Flash's dots sit far below the diagonal; GPT-6.2 Astra's sit on it. Below, a bar chart of all 17 models ranked by the share of forecasts within 25%.
+*Alt text:* Two scatter plots of predicted vs actual answer length. Claude Opus 5.5's dots sit above the diagonal, its math questions furthest above; GPT-6.2 Astra's sit on it. Below, all 17 models ranked by the share of questions where they predicted more words than they wrote; Opus 5.5 is first at 72%.
 
 ---
 
@@ -37,7 +36,7 @@ The full ranking.
 Left of the line: writes more than it promises.
 Right: promises more than it writes.
 
-Claude Opus 5.5 is the only model that overshoots. On math it predicts 2× the words, then just gives the answer.
+Opus 5.5 sits furthest right. On math it plans to show its working, then just gives the answer.
 
 ---
 

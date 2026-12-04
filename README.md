@@ -11,7 +11,7 @@ Before answering, 17 models from Google, Anthropic, OpenAI and xAI were asked ho
 | Best self-forecasters | GPT-6.2 Astra (79% of forecasts within ±25%), GPT-6.2 Sol (76%), Claude Fable 5.2 (72%) |
 | Worst | Gemini 3 Flash (8%): writes 2.3× what it predicts |
 | Gemini, by generation | median predicted ÷ actual ×0.44 → ×0.55 → ×0.66 → ×0.66 → ×0.83 → ×0.88 |
-| Only over-estimator | Claude Opus 5.5 (×1.17; ×2 on math) |
+| Biggest over-predictor | Claude Opus 5.5: forecast too long on 72% of questions (next: GPT-6.1 Sol, 68%); ×2 on math |
 | Self-knowledge test | Within a question type, the newest models (Fable 5.2, GPT-6.2 Sol/Astra, Gemini 4 Neon) predict their own answers better than any of the 16 other models do. Older Gemini models and Grok 4.7 rank 13th–16th on their own answers. |
 
 ## Files

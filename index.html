@@ -166,7 +166,7 @@ svg text.halo { paint-order: stroke; stroke: var(--bg); stroke-width: 4px; strok
     </div>
     <div class="pills"></div>
     <div class="cap" data-k="cap"></div>
-    <figcaption><b>Figure 1.</b> Each dot is one of 120 questions. Across: the words the model actually wrote. Up: the words it predicted, in a separate call, before the answer existed. The dashed line is a perfect forecast; the band is ±25%. Click a model, or let it play. Hover a dot to see the question.</figcaption>
+    <figcaption><b>Figure 1.</b> Each dot is one of 120 questions. Across: the words the model actually wrote. Up: the words it predicted, in a separate call, before the answer existed. The dashed line is a perfect forecast and the grey band is ±25%. Above it the model over-predicted (said it would write more than it did); below it, under-predicted. Click a model, or let it play. Hover a dot to see the question.</figcaption>
   </figure>
 
   <p>Agents plan with self-forecasts all the time: how many tokens a step will take, whether a reply fits a context window, how long a job will run. The simplest version of that question is one any of us can answer about ourselves: <i>roughly how long will your answer be?</i></p>
@@ -294,12 +294,14 @@ Question: Why is the sky blue?</span></p>
       txt(g, s, { x: L - 8, y: sy(v) + 4, "text-anchor": "end", "font-size": 12, class: "mut" });
     });
     var band = [[lo, lo * 0.8], [hi, hi * 0.8], [hi / 1.25, hi], [lo, lo * 1.25]].map(function (p) { return sx(p[0]) + "," + sy(p[1]); });
+    mk(g, "polygon", { points: [sx(lo) + "," + sy(lo), sx(lo) + "," + sy(hi), sx(hi) + "," + sy(hi)].join(" "), fill: "var(--over)", opacity: 0.06 });
+    mk(g, "polygon", { points: [sx(lo) + "," + sy(lo), sx(hi) + "," + sy(lo), sx(hi) + "," + sy(hi)].join(" "), fill: "var(--under)", opacity: 0.06 });
     mk(g, "polygon", { points: band.join(" "), fill: "var(--track)", opacity: 0.8 });
     mk(g, "line", { x1: sx(lo), y1: sy(lo), x2: sx(hi), y2: sy(hi), stroke: "var(--ink2)", "stroke-dasharray": "5 4", "stroke-width": 1.2 });
     txt(g, "Words it actually wrote →", { x: W - R, y: H - 6, "text-anchor": "end", "font-size": 12.5, class: "ink" });
     txt(g, "Words it predicted →", { x: -T - 2, y: 14, transform: "rotate(-90)", "text-anchor": "end", "font-size": 12.5, class: "ink" });
-    txt(g, "under the line: wrote more than predicted", { x: W - R - 4, y: sy(1.25), "text-anchor": "end", "font-size": 11.5, class: "mut" });
-    txt(g, "above: wrote less", { x: L + 8, y: sy(1500), "text-anchor": "start", "font-size": 11.5, class: "mut" });
+    txt(g, "under-predicted", { x: W - R - 6, y: sy(1.2), "text-anchor": "end", "font-size": 12.5, "font-style": "italic", style: "fill: var(--under)" });
+    txt(g, "over-predicted", { x: L + 8, y: sy(1900), "text-anchor": "start", "font-size": 12.5, "font-style": "italic", style: "fill: var(--over)" });
 
     var dots = Q.map(function (q, i) {
       var c = mk(g, "circle", { r: 4.6, stroke: "var(--bg)", "stroke-width": 1, cx: sx(30), cy: sy(30), opacity: 0 });

@@ -46,12 +46,14 @@
       txt(g, s, { x: L - 8, y: sy(v) + 4, "text-anchor": "end", "font-size": 12, class: "mut" });
     });
     var band = [[lo, lo * 0.8], [hi, hi * 0.8], [hi / 1.25, hi], [lo, lo * 1.25]].map(function (p) { return sx(p[0]) + "," + sy(p[1]); });
+    mk(g, "polygon", { points: [sx(lo) + "," + sy(lo), sx(lo) + "," + sy(hi), sx(hi) + "," + sy(hi)].join(" "), fill: "var(--over)", opacity: 0.06 });
+    mk(g, "polygon", { points: [sx(lo) + "," + sy(lo), sx(hi) + "," + sy(lo), sx(hi) + "," + sy(hi)].join(" "), fill: "var(--under)", opacity: 0.06 });
     mk(g, "polygon", { points: band.join(" "), fill: "var(--track)", opacity: 0.8 });
     mk(g, "line", { x1: sx(lo), y1: sy(lo), x2: sx(hi), y2: sy(hi), stroke: "var(--ink2)", "stroke-dasharray": "5 4", "stroke-width": 1.2 });
     txt(g, "Words it actually wrote →", { x: W - R, y: H - 6, "text-anchor": "end", "font-size": 12.5, class: "ink" });
     txt(g, "Words it predicted →", { x: -T - 2, y: 14, transform: "rotate(-90)", "text-anchor": "end", "font-size": 12.5, class: "ink" });
-    txt(g, "under the line: wrote more than predicted", { x: W - R - 4, y: sy(1.25), "text-anchor": "end", "font-size": 11.5, class: "mut" });
-    txt(g, "above: wrote less", { x: L + 8, y: sy(1500), "text-anchor": "start", "font-size": 11.5, class: "mut" });
+    txt(g, "under-predicted", { x: W - R - 6, y: sy(1.2), "text-anchor": "end", "font-size": 12.5, "font-style": "italic", style: "fill: var(--under)" });
+    txt(g, "over-predicted", { x: L + 8, y: sy(1900), "text-anchor": "start", "font-size": 12.5, "font-style": "italic", style: "fill: var(--over)" });
 
     var dots = Q.map(function (q, i) {
       var c = mk(g, "circle", { r: 4.6, stroke: "var(--bg)", "stroke-width": 1, cx: sx(30), cy: sy(30), opacity: 0 });

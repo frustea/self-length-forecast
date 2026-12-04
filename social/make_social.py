@@ -21,7 +21,13 @@ def pretty(n):
     return s
 
 LO, HI = 0.8, 3000
+OVER_T, UNDER_T, OVER_C, UNDER_C = "#fcf4ef", "#f0f5fc", "#b0532a", "#3a6fb0"
 def scatter(ax, m, pts=None, color=None, fs=1.0):
+    # the two halves of the plane, faintly tinted and named in their empty corners
+    ax.fill([LO, LO, HI], [LO, HI, HI], color=OVER_T, zorder=0, lw=0)
+    ax.fill([LO, HI, HI], [LO, LO, HI], color=UNDER_T, zorder=0, lw=0)
+    ax.text(1.12, 1900, "over-predicted", fontsize=12.5 * fs, color=OVER_C, style="italic", va="center")
+    ax.text(1900, 1.15, "under-predicted", fontsize=12.5 * fs, color=UNDER_C, style="italic", ha="right", va="center")
     ax.fill_between([LO, HI], [LO * .8, HI * .8], [LO * 1.25, HI * 1.25], color=BAND, zorder=0, lw=0)
     ax.plot([LO, HI], [LO, HI], color=INK2, lw=1.4, ls=(0, (5, 4)), zorder=1)
     if pts is None:
@@ -61,7 +67,7 @@ def two_panel(path, size, title_fs, layout):
         fig.text(b[0], top + gap[0], f"{l1}  ·  {l2}", fontsize=title_fs * (.32 if layout == "portrait" else .46), color=INK2, va="bottom")
     if layout == "portrait":
         fig.text(.1, .375, "Each dot is one of 120 questions. Across: words it actually wrote. Up: words it predicted beforehand.", fontsize=15, color=INK2)
-        fig.text(.1, .345, "Dashed line = perfect forecast.   Above the line = predicted more than it wrote.", fontsize=15, color=INK2)
+        fig.text(.1, .345, "Dashed line = perfect forecast. Above it: over-predicted (said more than it wrote). Below it: under-predicted.", fontsize=15, color=INK2)
         ax = fig.add_axes((.19, .07, .76, .22))
         order = sorted(NAMES, key=over); y = np.arange(len(order))
         ax.barh(y, [over(n) * 100 for n in order], color=[FAM[M[n]["family"]] for n in order], height=.7,
@@ -138,7 +144,6 @@ def frame(pts, k, u):
     fig.text(.06, .895, "Predicted vs actual length of its own answer, 120 questions", fontsize=18, color=INK2, va="top")
     ax = fig.add_axes((.1, .1, .6, .7)); scatter(ax, None, pts=pts, color=FAM["Gemini"])
     ax.set_xlabel("words it actually wrote", fontsize=14, color=INK2); ax.set_ylabel("words it predicted beforehand", fontsize=14, color=INK2)
-    ax.text(2.6e3, 1.05, "under the line:\nwrote more than it predicted", fontsize=12, color=MUT, ha="right", va="bottom")
     # side readout: one row per generation, current one bold
     for i, g in enumerate(gens):
         yy = .76 - i * .1; on = i == k
